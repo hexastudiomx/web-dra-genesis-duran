@@ -1,2 +1,4 @@
 User-agent: *
 Disallow: /giftcard-oficial.html
+
+Sitemap: https://dragenesisduran.com/sitemap.xml
