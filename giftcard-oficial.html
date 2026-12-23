@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="noindex, nofollow" name="robots"/>
+<title>Giftcards · Uso interno de la clínica</title>
+<link href="img/favicon.svg" rel="icon" type="image/svg+xml"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@200;400;500&amp;display=swap" rel="stylesheet"/>
+<style>
+:root{--ivory:#FFFDF9;--deep:#5A2F3D;--ink:#4C343C;--muted:#70525C;--dust:#EBC5CE;--porcelain:#F7E6EA}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ivory);color:var(--ink);font:17px/1.5 Montserrat,Arial,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:40px 5% 64px;display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:48px;align-items:start}
+header{padding:24px 5% 0;max-width:1180px;margin:0 auto}
+header img{height:44px;width:auto}
+h1{font-weight:500;color:var(--deep);font-size:30px;line-height:1.15;margin:20px 0 6px}
+.nota{color:var(--muted);font-size:15px;margin:0}
+form{display:grid;gap:18px}
+label{display:grid;gap:6px;font-size:14px;font-weight:500;color:var(--deep);letter-spacing:.02em}
+input{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--dust);padding:12px 14px;min-height:48px;width:100%}
+textarea{font:inherit;color:var(--ink);background:#fff;border:1px solid var(--dust);padding:12px 14px;width:100%;resize:vertical}input:focus-visible,textarea:focus-visible{outline:2px solid var(--deep);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.calc{background:var(--porcelain);padding:14px 16px;font-size:15px}
+.calc b{color:var(--deep)}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+button{font:500 14px Montserrat,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;min-height:48px;padding:12px 22px;cursor:pointer;border:1px solid var(--deep)}
+.p{background:var(--deep);color:var(--ivory)}
+.s{background:transparent;color:var(--deep)}
+button:focus-visible{outline:2px solid var(--deep);outline-offset:3px}
+.prev canvas{width:100%;height:auto;display:block;filter:drop-shadow(0 18px 30px rgba(76,39,51,.22))}
+.prev p{font-size:14px;color:var(--muted)}
+.tipo{border:0;padding:0;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:8px 22px}.tipo legend{font-size:14px;color:var(--muted);margin-bottom:6px;padding:0}.op{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-size:16px;min-height:44px}.op input{width:auto!important;min-height:0!important;accent-color:var(--deep)}
+.previa .solo-of{display:none}
+#msg{font-size:14px;color:var(--deep);min-height:1.5em;margin:0}
+@media (max-width:820px){main{grid-template-columns:1fr}.prev{order:-1}}
+</style>
+</head>
+<body>
+<header>
+<img alt="Dra. Génesis Durán" src="img/logo-horizontal-tinta.svg?v=2"/>
+<h1>Giftcards</h1>
+<p class="nota">Uso interno. La clienta ya te mandó su vista previa desde la web. Al confirmar el pago, <b>pega su mensaje</b>, revisa los datos y manda la giftcard oficial.</p>
+</header>
+<main>
+<form id="f" onsubmit="return false">
+<label>Mensaje de la clienta (opcional)<textarea id="pega" rows="4" placeholder="Pega aquí el mensaje de WhatsApp y se llenan solos el monto y los nombres"></textarea></label>
+<label>Monto
+<input id="monto" inputmode="numeric" min="500" placeholder="1000" step="50" type="number" value="1000"/>
+</label>
+<div class="row">
+<label>Para<input autocomplete="off" id="para" maxlength="28" placeholder="Nombre de quien recibe" type="text"/></label>
+<label>De<input autocomplete="off" id="de" maxlength="28" placeholder="Nombre de quien regala" type="text"/></label>
+</div>
+<div class="row solo-of">
+<label>Fecha de pago<input id="fecha" type="date"/></label>
+<label>Número de folio<input id="folio" inputmode="numeric" min="1" placeholder="1" type="number" value="1"/></label>
+</div>
+<div class="calc solo-of" aria-live="polite">Folio <b id="ofolio">GIFT-0001</b> · Válida hasta el <b id="ovig">…</b></div>
+<div class="btns">
+<button class="p" id="bajar" type="button">Descargar imagen</button>
+<button class="s" id="compartir" type="button">Compartir</button>
+</div>
+<p id="msg" role="status"></p>
+</form>
+<section class="prev" aria-label="Vista de la giftcard">
+<canvas id="cv" width="1712" height="1080"></canvas>
+<p>Vigencia: 6 meses desde la fecha de pago. El folio avanza solo cada vez que descargas o compartes una giftcard en este equipo.</p>
+</section>
+</main>
+<script src="giftcard-imagen.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var hoy=new Date(); $('fecha').value=hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0')+'-'+String(hoy.getDate()).padStart(2,'0');
+  var lastCanvas=null, t;
+  function vigencia(){
+    var v=$('fecha').value; if(!v) return '';
+    var p=v.split('-'), d=new Date(+p[0], +p[1]-1, +p[2]);
+    var dia=d.getDate(); d.setMonth(d.getMonth()+6);
+    if(d.getDate()!==dia) d.setDate(0); // fin de mes
+    var mes=new Intl.DateTimeFormat('es-MX',{month:'short'}).format(d).replace('.','');
+    return d.getDate()+' '+mes+' '+d.getFullYear();
+  }
+  function tipo(){ return 'oficial'; }
+  var K='gd-giftcard-folio'; var ult=parseInt(localStorage.getItem(K),10)||0; $('folio').value=ult+1;
+  function usar(){ var n=parseInt($('folio').value,10)||1; if(n>ult){ ult=n; localStorage.setItem(K,String(n)); } $('folio').value=ult+1; }
+  $('pega').addEventListener('input',function(){ var t=this.value, m=t.match(/Monto:\s*\$?\s*([\d,\.]+)/i), p=t.match(/Para:\s*(.+)/i), d=t.match(/De:\s*(.+)/i);
+    if(m) $('monto').value=parseInt(m[1].replace(/[,\.]/g,''),10); if(p) $('para').value=p[1].trim().slice(0,28); if(d) $('de').value=d[1].trim().slice(0,28); pinta(); });
+  function folio(){ var n=parseInt($('folio').value,10)||1; return 'GIFT-'+String(n).padStart(4,'0'); }
+  function datos(){
+    var m=parseInt($('monto').value,10);
+    return {monto:m>=500?m:0, para:$('para').value.trim(), de:$('de').value.trim(), modo:tipo(), vigencia:vigencia(), folio:folio()};
+  }
+  function pinta(){
+    var o=datos(); $('ofolio').textContent=o.folio; $('ovig').textContent=o.vigencia||'…';
+    GDGiftcard.draw(o).then(function(c){
+      lastCanvas=c; var cv=$('cv'), x=cv.getContext('2d'); x.clearRect(0,0,cv.width,cv.height); x.drawImage(c,0,0);
+    });
+  }
+  function nombre(){ return tipo()==='previa' ? 'giftcard-vista-previa.png' : 'giftcard-'+folio()+'.png'; }
+  function modo(){ document.body.classList.toggle('previa',tipo()==='previa'); pinta(); }
+  
+  ['monto','para','de','fecha','folio'].forEach(function(i){ $(i).addEventListener('input',function(){clearTimeout(t);t=setTimeout(pinta,120)}); });
+  $('bajar').addEventListener('click',function(){
+    var o=datos(); if(!o.monto){ $('msg').textContent='Escribe un monto de $500 o más.'; $('monto').focus(); return; }
+    GDGiftcard.draw(o).then(function(c){
+      var a=document.createElement('a'); a.download=nombre(); a.href=c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
+      $('msg').textContent='Imagen descargada: '+nombre(); usar(); pinta();
+    });
+  });
+  $('compartir').addEventListener('click',function(){
+    var o=datos(); if(!o.monto){ $('msg').textContent='Escribe un monto de $500 o más.'; $('monto').focus(); return; }
+    GDGiftcard.draw(o).then(function(c){ return GDGiftcard.shareOrDownload(c,nombre(),''); }).then(function(r){
+      $('msg').textContent = r==='share' ? 'Lista para enviar.' : r==='download' ? 'Este equipo no permite compartir; se descargó la imagen.' : ''; if(r!=='cancel'){ usar(); pinta(); }
+    });
+  });
+  modo();
+})();
+</script>
+</body>
+</html>
