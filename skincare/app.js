@@ -7,6 +7,9 @@ const MODOS = {
   lupa: ['Lupa', 'Mueve la lente para ver la piel de cerca.'],
   capas: ['Capas', 'Toca un producto de tu rutina para verlo sobre la piel.']
 };
+// Envío de la guía por correo. ENVIO = dirección de la función de envío en Supabase (ver correo/LEEME.md).
+// Sin ENVIO la página nunca dice que mandó un correo: en la vista previa enseña cómo se vería y en la web oculta esa parte.
+const ENVIO = 'https://hhuflsdckgpxtoiczxqc.supabase.co/functions/v1/guia-rutina', PRUEBA = false, LIGA = 'https://dragenesisduran.com/rutina';
 const PRE = ['Brillo', 'Resequedad', 'Rojeces', 'Manchas', 'Líneas'];
 const SALUD = false; // sin preguntas de alergias, embarazo ni tratamiento
 const QUIZ = [
@@ -185,12 +188,13 @@ function pintaCan() {
   $('mini').classList.toggle('vacia', !ids.length); $('mini').setAttribute('aria-label', `Abrir mi canastita, ${cuantos(ids.length)}`);
   $('cuenta').textContent = `Mi canastita (${ids.length})`;
   const D = $('dentro');
-  if (e.caja === 'fin') { D.innerHTML = `<h2 tabindex="-1">Compra simulada completa</h2><p>Así se vería la confirmación. En este prototipo no hay cobro ni pedido real.</p><button type="button" class="pri" data-c="cierra">SEGUIR VIENDO</button>`; return; }
+  if (e.caja === 'guia') { pintaGuia(D); return; }
+  if (e.caja === 'fin') { D.innerHTML = `<h2 tabindex="-1">Compra simulada completa</h2><p>Así se vería la confirmación. En este prototipo no hay cobro ni pedido real.</p><button type="button" class="pri" data-c="guia">RECIBE TU GUÍA DE USO</button><button type="button" class="pri" data-c="cierra">SEGUIR VIENDO</button>`; return; }
   if (!ids.length) { e.caja = 'lista'; D.innerHTML = `<h2 tabindex="-1">Tu canastita está vacía</h2><div class="gr">${c}</div><p>Agrega tu rutina completa o elige productos del catálogo.</p><button type="button" class="pri" data-c="catalogo">VER EL CATÁLOGO</button>`; return; }
   const filas = ids.map(id => { const p = PROD[id]; return `<li>${imagen(p)}<span><strong>${p.nombre}</strong><small>${ficha(p)}</small><small>${e.canasta.get(id) ? `Rutina ${e.canasta.get(id)}` : 'Producto individual'}</small>${choca(p, alergias()) ? `<em>${conAlergia(p)}</em>` : ''}</span><b>${precio(p)}</b>${e.caja === 'lista' ? `<button type="button" class="x" data-x="${id}" aria-label="Quitar ${p.nombre}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg></button>` : ''}</li>`; }).join('');
   const suma = `<p class="total" role="status"><span>Total</span><b>${t}</b></p>`;
   D.innerHTML = e.caja === 'lista'
-    ? `<h2 tabindex="-1">Mi canastita</h2><div class="gr">${c}</div><ul class="can">${filas}</ul><div class="pie">${suma}${freno() ? '<p class="nota">Antes de comprar, confirma tu rutina con la doctora por WhatsApp.</p>' : ''}<a class="pri" href="${wa(ids.map(x => PROD[x]), 'estos productos')}" target="_blank" rel="noopener">APARTAR POR WHATSAPP</a><p class="nota">Te confirmamos precio y disponibilidad por WhatsApp. Escríbenos antes de comprar si tienes alergias, estás en embarazo o lactancia, o llevas un tratamiento médico.</p></div>`
+    ? `<h2 tabindex="-1">Mi canastita</h2><div class="gr">${c}</div><ul class="can">${filas}</ul><div class="pie">${suma}${freno() ? '<p class="nota">Antes de comprar, confirma tu rutina con la doctora por WhatsApp.</p>' : ''}<a class="pri" href="${wa(ids.map(x => PROD[x]), 'estos productos')}" target="_blank" rel="noopener">APARTAR POR WHATSAPP</a><button type="button" class="lig" data-c="guia">Ver cómo se usan mis productos</button><p class="nota">Te confirmamos precio y disponibilidad por WhatsApp. Escríbenos antes de comprar si tienes alergias, estás en embarazo o lactancia, o llevas un tratamiento médico.</p></div>`
     : `<h2 tabindex="-1">Confirma tu compra</h2><ul class="can corta">${filas}</ul><fieldset><legend>¿Cómo lo recibes?</legend><div class="op"><button type="button" data-e="clinica" aria-pressed="${e.entrega !== 'casa'}">Recojo en la clínica</button><button type="button" data-e="casa" aria-pressed="${e.entrega === 'casa'}">Envío a domicilio</button></div></fieldset><div class="acepto"><label><input type="checkbox" id="resp" ${e.acepta ? 'checked' : ''}><span>Entiendo que la rutina es una estimación, no una evaluación médica, y que la decisión de compra es mía.</span></label><p><button type="button" class="lig" data-l="resp">Leer antes de comprar</button></p></div><div class="pie">${suma}<button type="button" class="pri" data-c="paga" ${e.acepta ? '' : 'disabled'}>CONFIRMAR COMPRA SIMULADA</button><button type="button" class="lig" data-c="lista">Regresar a mi canastita</button><p class="nota">No pedimos datos de pago. Aquí iría el pago seguro en la versión real.</p></div>`;
 }
 function cambia() { guarda(); pintaCan(); if (e.listo) { pintaRut(); if (e.vista === 'catalogo') pintaCat(); } }
@@ -202,13 +206,65 @@ $('dentro').onclick = v => {
   const x = v.target.closest('[data-x]'), c = v.target.closest('[data-c]')?.dataset.c, n = v.target.closest('[data-e]');
   if (n) { e.entrega = n.dataset.e; pintaCan(); document.querySelector(`[data-e="${e.entrega}"]`).focus(); return; }
   if (x) { const i = [...e.canasta.keys()].indexOf(x.dataset.x); e.canasta.delete(x.dataset.x); cambia(); ($$('#dentro [data-x]')[i] || $$('#dentro [data-x]').pop() || document.querySelector('#dentro .pri')).focus({ preventScroll: true }); return; }
+  // al apartar se abre WhatsApp en otra pestaña y aquí queda la guía
+  if (v.target.closest('.pie a[href*="wa.me/5"]') && e.caja === 'lista') { const l = [...e.canasta.keys()]; setTimeout(() => abreGuia(l, 'aparta'), 300); return; }
+  if (clicGuia(v)) return;
   if (!c) return;
+  if (c === 'guia') { abreGuia(e.canasta.size ? [...e.canasta.keys()] : e.guia, e.canasta.size ? '' : 'compra'); return; }
   if (c === 'cierra') { $('caja').close(); return; }
   if (c === 'catalogo') { $('caja').close(); if (e.listo) vista('catalogo'); else { e.listo = true; e.vista = 'catalogo'; pinta(); } return; }
-  if (c === 'paga') { e.acepta = false; e.canasta.clear(); e.caja = 'fin'; cambia(); } else { e.caja = c; pintaCan(); }
+  if (c === 'paga') { e.acepta = false; e.guia = [...e.canasta.keys()]; e.canasta.clear(); e.caja = 'fin'; cambia(); } else { e.caja = c; pintaCan(); }
   $('caja').scrollTop = 0; document.querySelector('#dentro h2').focus({ preventScroll: true });
 };
 $('dentro').onchange = v => { if (v.target.id === 'resp') { e.acepta = v.target.checked; document.querySelector('[data-c="paga"]').disabled = !e.acepta; } };
+// ---------- guía de uso ----------
+const conCorreo = () => !!ENVIO || PRUEBA, ligaGuia = l => `${LIGA}#guia=${l.join(',')}`;
+function abreGuia(l, de = '') { e.guia = l; e.de = de; e.envio = ''; e.caja = 'guia'; pintaCan(); $('caja').open || $('caja').showModal(); $('caja').scrollTop = 0; document.querySelector('#dentro h2').focus({ preventScroll: true }); }
+const htmlGuia = g => (g.avisos.length ? `<div class="gav">${g.avisos.map(x => `<p>${x}</p>`).join('')}</div>` : '') + g.partes.map(([n, xs, pasos]) => `<section class="gp"><h3>${n}</h3><${pasos ? 'ol' : 'ul'}>${xs.map((x, i) => `<li>${imagen(x.p).replace(' loading="lazy"', '')}<span><small>${pasos ? `Paso ${i + 1}. ` : ''}${x.p.marca}</small><strong>${x.p.nombre}</strong>${x.frec ? `<em>${x.frec}</em>` : ''}${x.uso ? `<span>${x.uso}</span>` : ''}${x.cuida ? `<small>${x.cuida}</small>` : ''}</span></li>`).join('')}</${pasos ? 'ol' : 'ul'}></section>`).join('')
+  + `<section class="gp"><h3>Antes de empezar</h3><ul class="gc">${CUIDADOS.map(x => `<li>${x}</li>`).join('')}</ul></section><p class="nota">${NOTA_GUIA}</p>`;
+function pintaGuia(D) {
+  const g = armaGuia(e.guia), sin = e.guia.length - g.ps.length, hay = e.canasta.size;
+  const abre = { aparta: 'Envía el mensaje que se abrió en WhatsApp para apartar. Mientras te confirmamos, aquí está cómo se usan.', compra: 'Así se usan los productos que elegiste, en el orden en que van.', liga: 'Así se usan tus productos, en el orden en que van.' }[e.de] || 'Así se usan los productos de tu canastita, en el orden en que van.';
+  if (!g.ps.length) { D.innerHTML = `<h2 tabindex="-1">Tu guía</h2><p>No encontramos esos productos. Escríbenos y te ayudamos.</p><a class="pri" href="https://wa.me/${WA}" target="_blank" rel="noopener">ESCRIBIR POR WHATSAPP</a>`; return; }
+  D.innerHTML = `<h2 tabindex="-1">Tu guía de uso</h2><p>${abre}</p>
+    ${freno() && e.de !== 'liga' ? '<div class="gav"><p><strong>Confirma primero con la doctora.</strong> Nos dijiste que estás en embarazo, lactancia o tratamiento médico.</p></div>' : ''}
+    ${conCorreo() ? `<form id="fcor" class="fcor" novalidate>${formCorreo()}</form>` : ''}
+    <div id="hoja">${htmlGuia(g)}${sin ? '<p class="nota">Falta un producto que la doctora te explica en persona.</p>' : ''}</div>
+    <div class="pie"><a class="sec" id="gwa" href="https://wa.me/?text=${encodeURIComponent(textoGuia(e.guia, PRUEBA ? '' : ligaGuia(e.guia)))}" target="_blank" rel="noopener">MANDAR POR WHATSAPP</a><div class="gb"><button type="button" class="lig" data-g="pdf">Guardar en PDF</button><button type="button" class="lig" data-g="copia">Copiar enlace</button>${hay && e.de !== 'liga' ? '<button type="button" class="lig" data-c="lista">Regresar</button>' : ''}</div><p class="nota" id="gst" role="status"></p></div>`;
+}
+function formCorreo() {
+  if (e.envio === 'ok') return '<h3 tabindex="-1" id="fok">Tu guía va en camino</h3><p>Si no la ves en unos minutos, revisa tu carpeta de correo no deseado.</p>';
+  if (e.envio === 'prueba') return '<h3 tabindex="-1" id="fok">Vista previa: no se envió nada</h3><p>Falta conectar el servicio de envío. Así llegaría el correo:</p><div id="fver" tabindex="0" role="region" aria-label="Vista previa del correo"></div><button type="button" class="lig" data-g="otro">Regresar al formulario</button>';
+  return `<h3>Recíbela en tu correo</h3><label for="cor">Tu correo</label><input id="cor" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" required aria-describedby="fer fpr"><p id="fer" class="fer" role="alert"></p>
+    <label class="fch"><input type="checkbox" id="prom"><span>También quiero recibir novedades y promociones. Es opcional.</span></label><input class="tr" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="pri" id="fen">ENVIAR MI GUÍA</button><p class="nota" id="fpr">Usamos tu correo para mandarte esta guía. <button type="button" class="lig" data-l="priv">Aviso de privacidad</button></p>`;
+}
+$('dentro').addEventListener('submit', async v => {
+  if (v.target.id !== 'fcor') return; v.preventDefault();
+  const c = $('cor'), correo = c.value.trim(), mal = t => { $('fer').textContent = t; };
+  if (!/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/.test(correo)) { c.setAttribute('aria-invalid', 'true'); mal('Revisa tu correo. Debe verse como nombre@correo.com.'); c.focus(); return; }
+  c.removeAttribute('aria-invalid'); mal('');
+  const cambiaA = s => { e.envio = s; $('fcor').innerHTML = formCorreo(); $('fok').focus({ preventScroll: true }); };
+  if (!ENVIO) { if (!PRUEBA) return; cambiaA('prueba'); const b = new URL('skincare/img/f/', location.href).href; const h = new DOMParser().parseFromString(correoGuia(e.guia, b), 'text/html').body; h.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; }); $('fver').attachShadow({ mode: 'open' }).append(...h.childNodes); return; }
+  const b = $('fen'), l = e.guia; b.disabled = true; b.textContent = 'ENVIANDO';
+  try {
+    const r = await fetch(ENVIO, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ correo, ids: l, promos: $('prom').checked, web: v.target.elements.web.value }), signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw r.status; if (e.guia === l && $('fcor')) cambiaA('ok');
+  } catch (x) {
+    if (!$('fen')) return; b.disabled = false; b.textContent = 'ENVIAR MI GUÍA';
+    mal(x === 429 ? 'Ya se pidieron demasiadas guías. Mándala por WhatsApp o guárdala en PDF.' : 'No pudimos enviarla. Intenta de nuevo, mándala por WhatsApp o guárdala en PDF.');
+  }
+});
+function clicGuia(v) {
+  const g = v.target.closest('[data-g]')?.dataset.g; if (!g || e.caja !== 'guia') return false;
+  if (g === 'otro') { e.envio = ''; $('fcor').innerHTML = formCorreo(); $('cor').focus(); }
+  if (g === 'pdf' && PRUEBA && location.hostname !== 'localhost') $('gst').textContent = 'El PDF se podrá guardar cuando la guía esté en tu web.';
+  else if (g === 'pdf') { $('imp').innerHTML = `<img class="il" src="${document.querySelector('header img').getAttribute('src')}" alt="Dra. Génesis Durán"><h1>Tu guía de uso</h1>${$('hoja').innerHTML}`; Promise.all($$('#imp img').map(i => i.decode().catch(() => {}))).then(() => print()); }
+  if (g === 'copia') { const l = ligaGuia(e.guia), si = () => { $('gst').textContent = PRUEBA ? 'Enlace copiado. Va a funcionar cuando se publique la guía.' : 'Enlace copiado.'; }; (navigator.clipboard?.writeText(l) || Promise.reject()).then(si, () => { $('gst').textContent = l; }); }
+  return true;
+}
+$('wr').onclick = () => { const l = rutina().filter(r => r.p).map(r => r.p.id); setTimeout(() => abreGuia(l, 'aparta'), 300); };
+$$('.solo-correo').forEach(x => { x.hidden = !conCorreo(); });
 $('verla').onclick = () => { e.verla = true; pintaRut(); };
 
 // ---------- textos legales (borrador) ----------
@@ -260,6 +316,9 @@ const cv = $('cv'), pos = v => { const r = cv.getBoundingClientRect(); return [(
 const mueve = v => { if (!cara) return; const [x, y] = pos(v), l = e.modo === 'lupa'; if (l) cara.lente(x, y); cara.mira(...(l ? [.5 + (x - .5) * .3, .5 + (y - .5) * .3] : [x, y])); };
 $('escena').addEventListener('pointermove', mueve); cv.addEventListener('pointerdown', mueve);
 $('foto').src = `skincare/img/${e.r.quien}/base.jpg`; modo('escaneo'); pinta(); pintaCan();
+// rutina#guia=id,id abre la guía de esos productos sin tocar la canastita (la clínica lo manda a quien compra en persona)
+const porLiga = () => { const m = location.hash.match(/^#guia=([a-z0-9,-]+)$/); if (m) abreGuia(m[1].split(',').slice(0, 40), 'liga'); };
+addEventListener('hashchange', porLiga); porLiga();
 const inicial = e.r.quien;
 Cara(cv, inicial).then(c => {
   cara = c; window.cara = c; cv.classList.add('on');
