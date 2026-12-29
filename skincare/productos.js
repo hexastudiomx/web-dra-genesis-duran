@@ -36,7 +36,7 @@ const PRODUCTOS = [
   ["svr-topialyse-probiocure", "SVR", "Topialyse Probiocure Nourrish", "30 cápsulas", "suplementos", "", "", "", null, "Suplemento: consúltalo antes con la doctora.", null],
   ["svr-xerial-30-pies", "SVR", "Xerial 30 Crema de pies", "50 ml", "cuerpo", "", "", "", null, null, null],
   ["tricovit-shampoo-anticaida", "Tricovit", "Shampoo anticaída", "250 ml", "cabello", "", "", "", null, null, null],
-  ["filorga-ncef-ritual", "Filorga", "Ritual multicorrector supremo NCEF (NCEF-Shot, NCEF-Reverse y mini vela)", "Set 15 ml + 15 ml", "trata", "", "", "l", null, null, "Disponibilidad por confirmar"],
+  ["filorga-ncef-ritual", "Filorga", "Ritual multicorrector supremo NCEF (NCEF-Shot, NCEF-Reverse y mini vela)", "Set 15 ml + 15 ml", "trata", "", "", "l", null, null, null],
   ["filorga-time-flash", "Filorga", "Time-Flash Base alisadora express", "30 ml", "maquillaje", "", "", "", null, null, null],
   ["filorga-mousse", "Filorga", "Mousse desmaquillante", "150 ml", "limpia", "2", "gmsn", "", "FCK", null, null],
   ["martiderm-acniover-nocturno", "MartiDerm", "Acniover Renovador nocturno", "40 ml", "trata", "2", "gm", "m", "SCVN", "Úsalo de noche.", null],
