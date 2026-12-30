@@ -101,10 +101,11 @@ const SUGERIDA = 1;
 
 const choca = (p, al) => al.length > 0 && (p.al === null || p.al.some(x => al.includes(x)));
 // ---------- reglas de la rutina ----------
-// Cada respuesta mueve su propio paso, para que dos caminos distintos no terminen en la misma rutina:
-//   Brillo = limpiador. Rojeces = hidratante, zona o calmante. Resequedad = labios (e hidratante). Manchas = protector y sérum. Líneas y edad = contorno, sérum y protector.
+// Regla de Hexa (30 dic 2026): sin preocupaciones no hay paquete ($0) y cada una que se marca sube el total. Por eso cada preocupación agrega o mejora su propio paso:
+//   Brillo = limpiador y sérum. Resequedad = labios. Rojeces = calmante. Manchas = protector, vitamina C, crema o manos. Líneas = contorno, sérum y crema.
+// Al cambiar un producto o un precio, correr probar-rutinas.js: revisa que las 1,488 combinaciones sigan subiendo y sean distintas.
 // Límites que ganan siempre (fichas del 29 dic 2026, pendientes de validar con la doctora):
-//   retinol solo si marca Líneas y tiene 30 o más, nunca en piel sensible ni con Rojeces; ácidos fuertes (Glicolmix) tampoco ahí; nunca dos de FUERTES en la misma rutina.
+//   retinol solo si marca Líneas y tiene 30 o más, nunca en piel sensible ni con Rojeces; ácidos fuertes (Glicolmix) y vitamina C tampoco ahí; nunca dos de FUERTES en la misma rutina.
 const CON_RETINOL = ['segle-pure-retinol', 'segle-clear-skin-r', 'anubismed-retinol-1'];
 // solo catálogo: no entran en ninguna rutina ni sugerencia
 const SOLO_CATALOGO = ['anubismed-retinol-1', 'hd-magic-color-day-oil-free', 'gencell-elixir-fresh', 'gencell-elixir-primer', 'panalab-removere-10'];
@@ -114,53 +115,46 @@ function pasosDe({ tipo, edad, pre }, g) {
   const [b, r, j, m, l] = ['Brillo', 'Resequedad', 'Rojeces', 'Manchas', 'Líneas'].map(x => pre.has(x)), e30 = edad !== '20 a 29', e40 = edad === '40 o más';
   const L = [], pon = (paso, por, ...ids) => L.push({ paso, por, ids }), suave = N || j;
   const NAD = 'segle-collagen-nad-serum', RET = 'segle-pure-retinol', CSR = 'segle-clear-skin-r', GLI = 'segle-glicolmix', NCEF = 'filorga-ncef-ritual', VC = 'darrow-actine-vitamina-c', MS = 'martiderm-acniover-serum', MN = 'martiderm-acniover-nocturno', SEB = 'svr-sebiaclear-serum', EFF = 'lrp-effaclar-serum';
+  if (!pre.size) return L;
 
-  if (gm) b ? pon('limpia', 'b', 'svr-sebiaclear-gel', 'cantabria-biretix-cleanser') : G ? pon('limpia', '', 'cantabria-biretix-cleanser') : pon('limpia', '', g < 3 ? 'filorga-mousse' : 'segle-espuma');
-  else b ? pon('limpia', 'b', 'segle-espuma') : pon('limpia', '', 'svr-sensifine-balsamo');
+  if (gm) b ? pon('limpia', 'b', 'svr-sebiaclear-gel', 'cantabria-biretix-cleanser') : pon('limpia', '', G ? 'cantabria-biretix-cleanser' : 'segle-espuma');
+  else b ? pon('limpia', 'b', 'filorga-mousse', 'segle-espuma') : pon('limpia', '', 'svr-sensifine-balsamo');
 
+  // manchas de día: vitamina C en piel grasa o mixta sin rojeces
+  if (gm && m && !j && (e30 || g > 0)) pon('dia', 'm', VC);
+  const noche = !suave && e30 && (m && l ? [CSR, NAD] : l ? [RET, NAD] : m && gm ? [GLI] : null), pn = m ? 'm' : 'l';
   if (g === 1 || g === 2) {
-    if (N) g === 2 && e40 && l ? pon('trata', 'l', NCEF, NAD) : pon('trata', r ? 'r' : l ? 'l' : '', NAD);
-    else if (j) gm ? b ? pon('trata', 'j', SEB, MS) : pon('trata', 'j', g === 2 ? NAD : MS) : pon('trata', r ? 'r' : '', NAD);
-    else if (g === 2 && m && l && e30) pon('trata', 'm', CSR, GLI);
-    else if (gm && g === 1 && m) pon('trata', 'm', e30 ? VC : MN);
-    else if (l && e30) gm && g === 1 ? pon('trata', 'l', EFF) : pon('trata', 'l', RET, e40 && g === 2 ? NCEF : NAD);
-    else if (m && gm) pon('trata', 'm', e30 ? GLI : MN);
-    else if (m && !r) pon('trata', 'm', GLI);
-    else if (gm && l) pon('trata', 'l', EFF);
-    else if (gm && (b || g === 1)) pon('trata', b ? 'b' : '', MS);
-    else pon('trata', r ? 'r' : l ? 'l' : '', NAD);
+    if (gm && !j) noche && g === 2 ? pon('trata', pn, ...noche) : l ? pon('trata', 'l', EFF) : pon('trata', b ? 'b' : '', MS);
+    else if (gm) l || m && g === 2 ? pon('trata', l ? 'l' : '', NAD) : b ? pon('trata', 'j', SEB, MS) : pon('trata', '', MS);
+    else noche ? pon('trata', pn, ...noche) : pon('trata', l ? 'l' : r ? 'r' : '', NAD);
   }
   if (g === 3) {
-    if (gm && b && j) pon('dia', 'j', SEB, MS); else if (gm && m && e30 && !j) pon('dia', 'm', VC); else if (gm && (b || m && !j)) pon('dia', b ? 'b' : 'm', MS); else pon('dia', r ? 'r' : l ? 'l' : '', NAD);
-    if (suave) { if (e40 && l) pon('noche', 'l', NCEF); }
-    else if (m && l && e30) pon('noche', 'm', CSR, GLI);
-    else if (l && e30) pon('noche', 'l', RET, NCEF);
-    else if (m && (gm || !r)) pon('noche', 'm', GLI);
-    else if (gm && l) pon('noche', 'l', EFF);
-    else if (gm && b) pon('noche', 'b', MN);
-    else if (e40) pon('noche', 'e', NCEF);
+    if (e40 && l) { pon('trata', 'l', NCEF); if (gm && b) j ? pon('noche', 'j', SEB, MS) : pon('dia', 'b', MS); }
+    else if (gm && !j) {
+      if (b || !m && !l) pon('trata', b ? 'b' : '', MS);
+      if (noche) pon('noche', pn, ...noche); else if (l) pon('noche', 'l', EFF); else if (b || m) pon('noche', m ? 'm' : 'b', MN);
+    } else if (gm) { if (b) pon('noche', 'j', SEB, MS); if (l || m) pon('dia', l ? 'l' : '', NAD); else if (!b) pon('trata', '', MS); }
+    else noche ? pon('noche', pn, ...noche) : pon('trata', l ? 'l' : r ? 'r' : '', NAD);
   }
   if (G && b && j) pon('zona', 'j', 'svr-sebiaclear-cicapeel');
 
   const AP = 'apivita-bee-radiant-ojos', AV = 'avene-hyaluron-b3-ojos', FL = 'segle-flash-serum', EP = 'hd-epilift-ojos', EC = 'martiderm-eye-correct', po = l ? 'l' : e40 ? 'e' : '';
-  if (g < 2) { if (l || e40) pon('ojos', po, N ? !l || !e30 ? AV : e40 ? EP : FL : !l || !e30 ? AP : e40 ? FL : AV); }
-  else pon('ojos', po, N ? !l ? e40 ? EP : AV : e30 ? EC : EP : !l ? e40 || !e30 ? FL : AV : e40 ? EP : e30 ? EC : AV);
+  if (g < 2) { if (l || e40) pon('ojos', po, N ? !l ? AV : e40 ? EP : e30 ? FL : AV : !l || !e30 ? AP : e40 ? FL : AV); }
+  else pon('ojos', po, N ? e40 ? l ? EC : EP : e30 ? l ? AV : FL : l ? EP : AV : e40 ? l ? EP : FL : e30 ? l ? EC : AV : l ? EP : FL);
 
   const AQ = 'svr-sensifine-aqua-gel', HY = 'svr-hydraliane-legere', DU = 'lrp-effaclar-duo-m', GX = 'glutanex-snow-white', NC = 'segle-collagen-nad-crema';
-  if (N) pon('hidrata', r && g > 1 ? 'r' : '', r && g > 1 ? HY : AQ);
-  else if (G && b && j) pon('hidrata', 'j', DU);
+  if (N) pon('hidrata', '', AQ);
   else if (gm && j) pon('hidrata', 'j', AQ);
-  else if (g > 1 && m && !(G && b) && (g === 2 || !l)) pon('hidrata', 'm', GX);
-  else if (G && (g < 3 || b)) pon('hidrata', b ? 'b' : '', DU);
-  else if (g < 2 || M && g === 2) pon('hidrata', r ? 'r' : '', HY);
-  else pon('hidrata', r ? 'r' : l ? 'l' : '', NC);
-  if ((S || N) && j) pon('calma', 'j', 'svr-cicavit-sos');
+  else if (m && e30 && !j && (S || M && g > 1 && !(g === 3 && e40 && l))) pon('hidrata', 'm', GX);
+  else if (g === 3 && l && (S || !j && !(G && b))) pon('hidrata', 'l', NC);
+  else pon('hidrata', G ? b ? 'b' : '' : r ? 'r' : '', G ? DU : HY);
+  if (j) pon('calma', 'j', 'svr-cicavit-sos');
   if (r) pon('labios', 'r', l && g > 1 ? 'martiderm-lip-supreme' : 'segle-repair-centella-peach');
 
-  if (m) pon('protege', 'm', e30 ? 'svr-clairial-cc-medium' : S ? 'envera-despigmentante-medium' : 'avene-fluido-despigmentante-medio');
-  else pon('protege', e30 && g < 2 ? l ? 'l' : 'e' : '', ...(g < 2 ? [e30 ? 'svr-sun-secure-photo-age' : 'svr-sun-secure-aqua-fluide'] : g === 2 ? [e30 ? 'tizo-3' : 'svr-sun-secure-photo-age'] : [e30 ? 'colorescience-face-shield-flex' : b ? 'tizo-3' : 'colorescience-face-shield-glow']));
+  if (m && !(e30 && g < 2 && !suave)) pon('protege', 'm', S && !e30 ? 'envera-despigmentante-medium' : l && e30 ? 'svr-sun-secure-photo-age' : 'svr-clairial-cc-medium');
+  else pon('protege', m ? 'm' : l && e30 && g < 2 ? 'l' : '', !e30 ? 'svr-sun-secure-aqua-fluide' : g < 2 ? 'svr-sun-secure-photo-age' : g === 2 ? 'tizo-3' : 'colorescience-face-shield-glow');
   if (g > 1) pon('labial', '', 'segle-sun-lip-cookie-glaze');
-  if (m && e40 && g > 1) pon('manos', 'm', 'ducray-melascreen-manos');
+  if (m && e30 && (suave || S && l && g === 3)) pon('manos', 'm', 'ducray-melascreen-manos');
   if (g === 3) pon('cuerpo', '', N ? 'avene-spray-50' : S ? 'segle-sun-body' : 'cantabria-heliocare-body-glow');
   return L;
 }
@@ -185,6 +179,7 @@ const SIN_RELEVO = [...CON_RETINOL, 'segle-glicolmix', 'lrp-effaclar-serum', 'ma
 const OPCIONAL = [
   ['hd-acnipure-gel-focal', 'g', 'b', 2, '', 'Para imperfecciones localizadas'], ['svr-sebiaclear-cicapeel', 'gm', 'bj', 2, '', 'Para granitos localizados'],
   ['colorescience-sheer-matte', 'gn', 'b', 2, '', 'Retoca el protector y quita brillo'], ['envera-pieles-grasas-light', 'gm', 'b', 2, '', 'Protector ultramate, tono claro'], ['darrow-actine-colors-2', 'gm', 'b', 2, '', 'Protector con color que controla grasa'], ['darrow-actine-one-colors-1', 'gm', '', 2, '', 'Protector con color, tono claro'], ['segle-vitamin-d-urban', 'gms', '', 3, '', 'Antioxidante para la ciudad'],
+  ['avene-fluido-despigmentante-medio', 'gmn', 'm', 2, '', 'Protector con color para manchas'], ['colorescience-face-shield-flex', 'gmsn', '', 3, '', 'Protector mineral con color'],
   ['sensilis-pure-age-perfection', 'gm', 'b', 2, 'm', 'Base mate de alta cobertura'], ['sensilis-upgrade-makeup', 'gmsn', 'j', 2, 'm', 'Base que disimula rojeces'], ['filorga-time-flash', 'gmsn', 'l', 2, '', 'Alisa líneas y poros al momento'], ['envera-barra-contorneador', 'gmsn', '', 2, 'm', 'Contornea y protege del sol'], ['segle-blush-coral-crush', 'gms', '', 2, 'm', 'Rubor con FPS 50'], ['segle-blush-bare-nude', 'gms', '', 2, 'm', 'Rubor con FPS 50'], ['colorescience-color-balm', 'gmsn', '', 2, 'm', 'Color mineral con FPS 50'],
   ['segle-repair-toffee-kiss', 'gmsn', 'r', 2, 'm', 'Nutre labios secos, con tono'], ['segle-sun-lip-berry-sorbet', 'gmsn', '', 2, 'm', 'Labial con FPS 50 y tono frambuesa'], ['segle-sun-lip-cookie-glaze', 'gmsn', '', 2, '', 'Labial con FPS 50'], ['colorescience-lip-shine', 'gmsn', '', 2, 'm', 'Brillo hidratante con FPS 35'], ['martiderm-lip-supreme', 'gmsn', 'l', 3, '', 'Para las líneas del contorno de labios'],
   ['cantabria-heliocare-body-glow', 'gmsn', '', 2, '', 'Protector corporal con brillo'], ['segle-sun-body', 'gmsn', '', 2, '', 'Protector corporal resistente al agua'], ['avene-spray-50', 'n', '', 2, '', 'Protector corporal para piel sensible'], ['svr-sun-secure-lait-crepitant', 'gmsn', '', 2, '', 'Protector corporal en espuma'], ['svr-sun-secure-mousse', 'n', '', 2, '', 'Bronceado gradual sin sol'], ['ducray-melascreen-manos', 'gmsn', 'm', 3, '', 'Para manchas en las manos'], ['svr-xerial-30-pies', 's', '', 2, '', 'Para pies resecos'], ['svr-xerial-30-pies', 'gmn', 'r', 2, '', 'Para pies resecos'], ['svr-cicavit-sos', 'gm', 'j', 2, '', 'Calma la piel molesta'],

@@ -18,7 +18,7 @@ const QUIZ = [
   { k: 'quien', h: '¿Para quién es la rutina?', o: [['m', 'Mujer'], ['h', 'Hombre']] },
   { k: 'tipo', h: '¿Cómo es tu piel?', o: [['Grasa', 'Grasa', 'Brilla en toda la cara'], ['Seca', 'Seca', 'Se siente tirante'], ['Mixta', 'Mixta', 'Brilla en frente y nariz'], ['Sensible', 'Sensible', 'Se irrita o enrojece']] },
   { k: 'edad', h: '¿Qué edad tienes?', o: [['20 a 29', '20 a 29'], ['30 a 39', '30 a 39'], ['40 o más', '40 o más']] },
-  { k: 'pre', h: '¿Qué te preocupa?', s: 'Elige todo lo que quieras cuidar.', varias: true, o: PRE.map(x => [x, x]) },
+  { k: 'pre', h: '¿Qué te preocupa?', s: 'Elige al menos una. Con cada una se completa tu rutina.', varias: true, o: PRE.map(x => [x, x]) },
   { k: 'al', h: '¿Tienes alguna alergia?', s: 'Quitamos de tu rutina los productos que la contengan.', varias: true, o: [...Object.entries(ALERGIAS), ['no', 'Ninguna'], ['ns', 'No lo sé']] },
   { k: 'emb', h: '¿Estás en embarazo, lactancia o tratamiento médico?', hh: '¿Estás en algún tratamiento médico?', o: [['si', 'Sí'], ['no', 'No'], ['ns', 'Prefiero no decirlo']] }
 ];
@@ -85,7 +85,7 @@ function pintaQuiz(foco) {
     <h1 id="qh" tabindex="-1">${e.r.quien === 'h' && q.hh || q.h}</h1>${q.s ? `<p class="su">${q.s}</p>` : ''}
     ${al ? `<div class="acepto"><label><input type="checkbox" id="ok" ${e.r.ok ? 'checked' : ''}><span>Acepto que usen mis datos de salud (alergias, embarazo o tratamiento) para sugerirme una rutina, según el aviso de privacidad.</span></label><p><button type="button" class="lig" data-l="priv">Leer el aviso</button><button type="button" class="lig" data-n="salta">Prefiero no responder</button></p></div>` : ''}
     <div class="res ${q.varias ? 'var' : q.k === 'quien' ? 'dos' : ''}" role="group" aria-labelledby="qh">${q.o.map(([x, n, d]) => `<button type="button" data-r="${x}" aria-pressed="${!prim && si(x)}" ${no ? 'disabled' : ''}><strong>${n}</strong>${d ? `<small>${d}</small>` : ''}</button>`).join('')}</div>
-    <div class="nav">${e.paso ? '<button type="button" class="lig" data-n="-1">Regresar</button>' : '<span></span>'}${q.varias ? `<button type="button" class="pri" data-n="1" ${al && (no || !v.size) ? 'disabled' : ''}>CONTINUAR</button>` : ''}</div>`;
+    <div class="nav">${e.paso ? '<button type="button" class="lig" data-n="-1">Regresar</button>' : '<span></span>'}${q.varias ? `<button type="button" class="pri" data-n="1" ${no || !v.size ? 'disabled' : ''}>CONTINUAR</button>` : ''}</div>`;
   if (foco) $('qh').focus({ preventScroll: true });
 }
 function avanza(d) {
@@ -123,26 +123,27 @@ function pintaRut() {
   const z = e.modo === 'zonas' && e.zona >= 0 ? ZONAS[e.zona] : null;
   $('pre').innerHTML = `<legend>${z ? `En ${z[0].toLowerCase()} noto` : 'Me preocupa'}</legend><div class="op">${(z ? z[2] : PRE).map(x => `<button type="button" data-p="${x}" aria-pressed="${e.r.pre.has(x)}">${x}</button>`).join('')}</div>`;
   // en celular la lista queda lejos de la cara: el modo Capas pone los productos justo debajo
-  if (movil.matches && e.modo === 'capas') $('pre').innerHTML = `<legend>Toca un producto para verlo en la piel</legend><div class="op mues">${R.map((r, i) => r.p ? `<button type="button" data-k="${i}" aria-pressed="${e.capa === i}" aria-label="${r.p.nombre}">${imagen(r.p)}</button>` : '').join('')}</div>`;
+  if (movil.matches && e.modo === 'capas' && hay.length) $('pre').innerHTML = `<legend>Toca un producto para verlo en la piel</legend><div class="op mues">${R.map((r, i) => r.p ? `<button type="button" data-k="${i}" aria-pressed="${e.capa === i}" aria-label="${r.p.nombre}">${imagen(r.p)}</button>` : '').join('')}</div>`;
   $('aviso').hidden = alto;
   $('aviso').innerHTML = al.length ? `<strong>Sin ${al.map(x => ALERGIAS[x].toLowerCase()).join(', ')}.</strong> Revisamos los ingredientes publicados de cada producto. La doctora lo confirma antes de entregarte tu rutina.`
     : '<strong>Antes de comprar, habla con la doctora</strong> si has tenido alergias, estás en embarazo o lactancia, o llevas un tratamiento médico.';
   $('gamas').innerHTML = GAMAS.map((x, i) => `<button type="button" role="radio" data-g="${i}" aria-checked="${i === e.gama}" tabindex="${i === e.gama ? 0 : -1}">${i === SUGERIDA ? '<small>Sugerida</small>' : ''}<strong>${x.n}</strong><span>${(l => faltan(l) ? `${l.length} pasos` : total(l))(rutina(i).filter(r => r.p).map(r => r.p))}</span></button>`).join('');
   // con algunas alergias dos gamas pueden quedar con los mismos productos: se dice tal cual
   const ids = i => rutina(i).map(r => r.p?.id).join(), igual = GAMAS.findIndex((x, i) => i < e.gama && ids(i) === ids(e.gama));
-  $('gtxt').textContent = igual < 0 ? `${G.t} Marcas: ${new Intl.ListFormat('es').format(new Set(hay.map(p => p.marca)))}.` : `Con tus alergias queda igual que la Rutina ${GAMAS[igual].n}.`;
+  // sin preocupaciones no hay paquete: todo en $0 hasta que marque la primera
+  $('gtxt').textContent = !hay.length ? 'Marca lo que te preocupa y armamos tu rutina. Cada una suma al total.' : igual < 0 ? `${G.t} Marcas: ${new Intl.ListFormat('es').format(new Set(hay.map(p => p.marca)))}.` : `Con tus alergias queda igual que la Rutina ${GAMAS[igual].n}.`;
   $('lista').innerHTML = R.map((r, i) => r.p ? `<li class="${e.modo === 'capas' && e.capa === i ? 'act' : ''}"><button type="button" class="ver" data-i="${i}" aria-label="Ver ${r.p.nombre} sobre la piel">${imagen(r.p)}<span><small>${PASOS[r.paso]}</small><strong>${r.p.nombre}</strong><small>${ficha(r.p)}</small>${motivo(r)}</span></button><b>${precio(r.p)}</b></li>`
     : `<li class="sin"><span><small>${PASOS[r.paso]}</small><strong>Lo elige la doctora contigo</strong><small>No tenemos un producto con ingredientes confirmados que evite todas tus alergias.</small></span></li>`).join('');
   $('tot').innerHTML = `<span>Rutina ${G.n}<u>, ${cuantos(hay.length)}</u></span><b>${aprox(hay)}${total(hay)}</b>`;
   $('ret').hidden = alto || !e.r.sinRetinol && !hay.some(p => CON_RETINOL.includes(p.id)); $('ret').textContent = e.r.sinRetinol ? 'Volver a incluir retinol' : 'Prefiero una rutina sin retinol';
   $('pest').hidden = alto || !estimado(hay);
-  const op = opcionales(datos(), hay.map(p => p.id)); $('extra').hidden = alto || !op.length;
+  const op = opcionales(datos(), hay.map(p => p.id)); $('extra').hidden = alto || !hay.length || !op.length;
   $('ops').innerHTML = op.map(({ p, por }) => { const si = e.canasta.has(p.id); return `<li>${imagen(p)}<span><strong>${p.nombre}</strong><small>${ficha(p)}</small><em>${por}</em></span><b>${precio(p)}</b><button type="button" class="mas" data-o="${p.id}" aria-pressed="${si}" aria-label="${si ? 'Quitar' : 'Agregar'} ${p.nombre}">${si ? 'Quitar' : 'Agregar'}</button></li>`; }).join('');
   $('todo').textContent = todo ? 'VER MI CANASTA' : 'AGREGAR A MI CANASTA'; $('todo').disabled = !hay.length;
   // en la canasta cabe una sola rutina: si ya hay otra, se avisa antes de cambiarla
-  const otra = [...e.canasta.values()].find(Boolean); $('cam').hidden = todo || !otra;
+  const otra = [...e.canasta.values()].find(Boolean); $('cam').hidden = todo || !otra || !hay.length;
   $('cam').textContent = otra === G.n ? 'Se actualiza la rutina que ya tienes en tu canasta.' : `Toma el lugar de la Rutina ${otra} que ya tienes en tu canasta.`;
-  $('wr').href = wa(hay, `mi Rutina ${G.n}`, falta);
+  $('wr').hidden = !hay.length; $('wr').href = wa(hay, `mi Rutina ${G.n}`, falta);
 }
 function wa(ps, que, falta, entrega) {
   const al = alergias().map(x => ALERGIAS[x].toLowerCase()).join(', '), L = [`Hola, me gustaría apartar ${que}:`, ...ps.map(p => `• ${p.nombre} (${ficha(p)})`)];
@@ -227,14 +228,14 @@ function pintaCan() {
   const D = $('dentro');
   if (e.caja === 'guia') { pintaGuia(D); return; }
   if (e.caja === 'fin') { D.innerHTML = `<h2 tabindex="-1">Compra simulada completa</h2><p>Así se vería la confirmación. En este prototipo no hay cobro ni pedido real.</p><button type="button" class="pri" data-c="guia">RECIBE TU GUÍA DE USO</button><button type="button" class="pri" data-c="cierra">SEGUIR VIENDO</button>`; return; }
-  if (!ids.length) { e.caja = 'lista'; D.innerHTML = `<h2 tabindex="-1">Tu canasta está vacía</h2><div class="gr">${c}</div><p>Agrega tu rutina completa o elige productos del catálogo.</p><button type="button" class="pri" data-c="catalogo">VER EL CATÁLOGO</button>`; return; }
+  if (!ids.length) { e.caja = 'lista'; D.innerHTML = `<h2 tabindex="-1">Tu canasta está vacía</h2><div class="gr">${c}</div><p>Agrega tu rutina completa o elige productos del catálogo.</p><button type="button" class="pri" data-c="catalogo">VER EL CATÁLOGO</button>${e.previa ? '<button type="button" class="lig" data-c="recupera">Recuperar mis productos</button>' : ''}`; return; }
   const filas = ids.map(id => { const p = PROD[id]; return `<li>${imagen(p)}<span><strong>${p.nombre}</strong><small>${ficha(p)}</small><small>${e.canasta.get(id) ? `Rutina ${e.canasta.get(id)}` : 'Producto individual'}</small>${choca(p, alergias()) ? `<em>${conAlergia(p)}</em>` : ''}</span><b>${precio(p)}</b>${e.caja === 'lista' ? `<button type="button" class="x" data-x="${id}" aria-label="Quitar ${p.nombre}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg></button>` : ''}</li>`; }).join('');
   const en = envio(ps), pie = `${en.html}<p class="total" role="status"><span>Total${en.costo ? ' con envío' : ''}</span><b>${aprox(ps)}${total(ps, en.costo)}</b></p>`;
   D.innerHTML = e.caja === 'lista'
-    ? `<h2 tabindex="-1">Mi canasta</h2><div class="gr">${c}</div><ul class="can">${filas}</ul><button type="button" class="lig" data-c="guia">Ver cómo se usan mis productos</button><p class="nota">Los precios son estimados. Te confirmamos precio, envío y disponibilidad por WhatsApp.</p><div class="pie">${pie}${freno() ? '<p class="nota">Antes de comprar, confirma tu rutina con la doctora por WhatsApp.</p>' : ''}<a class="pri" href="${wa(ps, 'estos productos', false, e.entrega)}" target="_blank" rel="noopener">APARTAR POR WHATSAPP</a><p class="nota">Escríbenos antes de comprar si tienes alergias, estás en embarazo o lactancia, o llevas un tratamiento médico.</p></div>`
+    ? `<div class="enc"><h2 tabindex="-1">Mi canasta</h2><button type="button" class="lig" data-c="vacia">Vaciar canasta</button></div><div class="gr">${c}</div><ul class="can">${filas}</ul><button type="button" class="lig" data-c="guia">Ver cómo se usan mis productos</button><p class="nota">Los precios son estimados. Te confirmamos precio, envío y disponibilidad por WhatsApp.</p><div class="pie">${pie}${freno() ? '<p class="nota">Antes de comprar, confirma tu rutina con la doctora por WhatsApp.</p>' : ''}<a class="pri" href="${wa(ps, 'estos productos', false, e.entrega)}" target="_blank" rel="noopener">APARTAR POR WHATSAPP</a><p class="nota">Escríbenos antes de comprar si tienes alergias, estás en embarazo o lactancia, o llevas un tratamiento médico.</p></div>`
     : `<h2 tabindex="-1">Confirma tu compra</h2><ul class="can corta">${filas}</ul><div class="acepto"><label><input type="checkbox" id="resp" ${e.acepta ? 'checked' : ''}><span>Entiendo que la rutina es una estimación, no una evaluación médica, y que la decisión de compra es mía.</span></label><p><button type="button" class="lig" data-l="resp">Leer antes de comprar</button></p></div><div class="pie">${pie}<button type="button" class="pri" data-c="paga" ${e.acepta ? '' : 'disabled'}>CONFIRMAR COMPRA SIMULADA</button><button type="button" class="lig" data-c="lista">Regresar a mi canasta</button><p class="nota">No pedimos datos de pago. Aquí iría el pago seguro en la versión real.</p></div>`;
 }
-function cambia() { guarda(); pintaCan(); if (e.listo) { pintaRut(); if (e.vista === 'catalogo') pintaCat(); } }
+function cambia() { if (e.canasta.size) e.previa = null; guarda(); pintaCan(); if (e.listo) { pintaRut(); if (e.vista === 'catalogo') pintaCat(); } }
 function abre() { e.caja = 'lista'; pintaCan(); $('caja').open || $('caja').showModal(); $('caja').scrollTop = 0; }
 $('cuenta').onclick = $('mini').onclick = abre;
 $('cierra').onclick = () => $('caja').close();
@@ -248,6 +249,9 @@ $('dentro').onclick = v => {
   if (clicGuia(v)) return;
   if (!c) return;
   if (c === 'guia') { abreGuia(e.canasta.size ? [...e.canasta.keys()] : e.guia, e.canasta.size ? '' : 'compra'); return; }
+  // vaciar se puede deshacer mientras no agregue otra cosa
+  if (c === 'vacia') { const p = [...e.canasta]; e.canasta.clear(); e.previa = p; cambia(); $('caja').scrollTop = 0; document.querySelector('#dentro h2').focus({ preventScroll: true }); return; }
+  if (c === 'recupera') { e.canasta = new Map(e.previa); cambia(); document.querySelector('#dentro h2').focus({ preventScroll: true }); return; }
   if (c === 'cierra') { $('caja').close(); return; }
   if (c === 'catalogo') { $('caja').close(); if (e.listo) vista('catalogo'); else { e.listo = true; e.vista = 'catalogo'; pinta(); } return; }
   if (c === 'paga') { e.acepta = false; e.guia = [...e.canasta.keys()]; e.canasta.clear(); e.caja = 'fin'; cambia(); } else { e.caja = c; pintaCan(); }
