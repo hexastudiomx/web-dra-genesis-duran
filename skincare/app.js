@@ -260,14 +260,18 @@ function formCorreo() {
   if (e.envio === 'ok') return '<h3 tabindex="-1" id="fok">Tu guía va en camino</h3><p>Si no la ves en unos minutos, revisa tu carpeta de correo no deseado.</p>';
   if (e.envio === 'prueba') return '<h3 tabindex="-1" id="fok">Vista previa: no se envió nada</h3><p>Falta conectar el servicio de envío. Así llegaría el correo:</p><div id="fver" tabindex="0" role="region" aria-label="Vista previa del correo"></div><button type="button" class="lig" data-g="otro">Regresar al formulario</button>';
   return `<h3>Recíbela en tu correo</h3><label for="cor">Tu correo</label><input id="cor" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" required aria-describedby="fer fpr"><p id="fer" class="fer" role="alert"></p>
-    <label class="fch"><input type="checkbox" id="prom"><span>También quiero recibir novedades y promociones. Es opcional.</span></label><input class="tr" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <button class="pri" id="fen">ENVIAR MI GUÍA</button><p class="nota" id="fpr">Usamos tu correo para mandarte esta guía. <button type="button" class="lig" data-l="priv">Aviso de privacidad</button></p>`;
+    <label class="fch"><input type="checkbox" id="leido" required><span>Ya leí el <button type="button" class="lig" data-l="priv">aviso de privacidad</button></span></label>
+    <label class="fch"><input type="checkbox" id="prom"><span>También quiero recibir novedades y promociones (opcional)</span></label><input class="tr" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="pri" id="fen" disabled>ENVIAR MI GUÍA</button><p class="nota" id="fpr">Marca que ya leíste el aviso de privacidad para enviar tu guía.</p>`;
 }
+// sin la casilla del aviso de privacidad no se puede enviar
+$('dentro').addEventListener('change', v => { if (v.target.id === 'leido') $('fen').disabled = !v.target.checked; });
 $('dentro').addEventListener('submit', async v => {
   if (v.target.id !== 'fcor') return; v.preventDefault();
   const c = $('cor'), correo = c.value.trim(), mal = t => { $('fer').textContent = t; };
   if (!/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/.test(correo)) { c.setAttribute('aria-invalid', 'true'); mal('Revisa tu correo. Debe verse como nombre@correo.com.'); c.focus(); return; }
   c.removeAttribute('aria-invalid'); mal('');
+  if (!$('leido').checked) { mal('Marca que ya leíste el aviso de privacidad.'); $('leido').focus(); return; }
   const cambiaA = s => { e.envio = s; $('fcor').innerHTML = formCorreo(); $('fok').focus({ preventScroll: true }); };
   if (!ENVIO) { if (!PRUEBA) return; cambiaA('prueba'); const b = new URL('skincare/img/f/', location.href).href; const h = new DOMParser().parseFromString(correoGuia(e.guia, b), 'text/html').body; h.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; }); $('fver').attachShadow({ mode: 'open' }).append(...h.childNodes); return; }
   const b = $('fen'), l = e.guia; b.disabled = true; b.textContent = 'ENVIANDO';
