@@ -201,7 +201,7 @@ function opcionales({ quien, tipo, edad, pre, al }, ids) {
   return [...gira(con), ...gira(sin)].slice(0, 3).map(v => v[giro % v.length]).map(([id, , , , , por]) => ({ p: PROD[id], por }));
 }
 
-// img/p = recorte sin fondo (rutina y canastita); img/f = foto de catálogo
+// img/p = recorte sin fondo (rutina y canasta); img/f = foto de catálogo
 const imagen = p => `<img src="skincare/img/p/${p.id}.webp" alt="" loading="lazy">`;
 const foto = p => `<img src="skincare/img/f/${p.id}.jpg" alt="${p.nombre} de ${p.marca}" width="440" height="440" loading="lazy">`;
 const envase = p => `<image href="skincare/img/p/${p.id}.webp" x="0" y="0" width="60" height="100" preserveAspectRatio="xMidYMax meet"/>`;
