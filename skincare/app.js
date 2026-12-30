@@ -30,7 +30,8 @@ const ZONAS = [
   ['Mentón', { m: [.503, .69], h: [.514, .695] }, ['Brillo', 'Rojeces']]
 ];
 const CAPA = { limpia: [.2, 1, 0, 0], trata: [1, 0, 0, 0], ojos: [.5, 0, .5, 0], hidrata: [.25, 0, 1, 0], protege: [.35, 0, .25, 1] };
-const NUEVO = () => ({ quien: 'm', tipo: null, edad: null, pre: new Set(), al: new Set(), emb: null, ok: false }); // ok = aceptó el uso de sus datos de salud
+Object.assign(CAPA, { dia: CAPA.trata, noche: CAPA.trata, zona: CAPA.trata, calma: CAPA.hidrata, labios: CAPA.hidrata, labial: CAPA.protege, manos: CAPA.protege, cuerpo: CAPA.protege });
+const NUEVO = () => ({ quien: 'm', tipo: null, edad: null, pre: new Set(), al: new Set(), emb: null, ok: false, sinRetinol: false }); // ok = aceptó el uso de sus datos de salud
 const e = { r: NUEVO(), paso: 0, listo: false, modo: 'escaneo', zona: -1, capa: -1, gama: SUGERIDA, vista: 'rutina', marca: '', catPaso: '', canasta: new Map(), caja: 'lista' };
 let cara = null;
 
@@ -48,10 +49,11 @@ if (ACAT) { e.listo = true; e.vista = 'catalogo'; }
 if (DE || ACAT) try { history.replaceState(null, '', location.pathname + location.search); } catch {}
 if (!SALUD) { e.r.al = new Set(); e.r.emb = null; }
 const alergias = () => [...e.r.al].filter(x => ALERGIAS[x]);
-const datos = () => ({ tipo: e.r.tipo || 'Mixta', edad: e.r.edad || '20 a 29', pre: e.r.pre, al: alergias() });
+const datos = () => ({ quien: e.r.quien, sinRetinol: !!e.r.sinRetinol, tipo: e.r.tipo || 'Mixta', edad: e.r.edad || '20 a 29', pre: e.r.pre, al: alergias() });
 const rutina = (g = e.gama) => armaRutina(datos(), g);
-// mientras falten precios de venta (precios.js), el total lo dice en vez de inventar una cifra
+// un precio de ESTIMADOS (precios.js) siempre se anuncia como estimado; el que falte se dice en vez de inventar una cifra
 const precio = p => p.precio === null ? '<i>Por WhatsApp</i>' : pesos(p.precio);
+const estimado = l => l.some(p => p.precio !== null && !(p.id in OFICIALES)), aprox = l => estimado(l) ? '<i>Estimado</i> ' : '';
 const faltan = l => l.filter(p => p.precio === null).length;
 const total = l => { const f = faltan(l), s = l.reduce((a, p) => a + (p.precio || 0), 0); return !f ? pesos(s) : f === l.length ? '<i>Precio por WhatsApp</i>' : `${pesos(s)} más ${f} por confirmar`; };
 const cuantos = n => n === 1 ? '1 producto' : `${n} productos`, ficha = p => [p.marca, p.tam].filter(Boolean).join(', ');
@@ -105,11 +107,11 @@ $('quiz').onchange = v => { if (v.target.id !== 'ok') return; e.r.ok = v.target.
 
 // ---------- rutina ----------
 const freno = () => e.r.emb === 'si';
-const motivo = r => `${r.p.nota ? `<small>${r.p.nota}</small>` : ''}${r.cambio ? '<em>Elegido por tus alergias</em>' : r.otra ? `<em>De la gama ${r.otra}</em>` : ''}`;
+const motivo = r => `${r.por ? `<em>${r.por}</em>` : ''}${r.p.nota ? `<small>${r.p.nota}</small>` : ''}${r.cambio ? '<em>Elegido por tus alergias</em>' : ''}`;
 const movil = matchMedia('(max-width: 899px)');
 function pintaRut() {
   const G = GAMAS[e.gama], R = rutina(), hay = R.filter(r => r.p).map(r => r.p), falta = R.some(r => !r.p), al = alergias(), alto = freno() && !e.verla;
-  $('freno').hidden = !freno(); $('verla').hidden = !alto; for (const i of ['pre', 'bloque', 'lista', 'pie']) $(i).hidden = alto;
+  $('freno').hidden = !freno(); $('verla').hidden = !alto; for (const i of ['pre', 'bloque', 'lista', 'pie', 'extra']) $(i).hidden = alto;
   $('todo').hidden = freno(); $('gd').hidden = alto;
   $('wf').href = `https://wa.me/${WA}?text=${encodeURIComponent(`Hola, me interesan las rutinas de skincare y estoy en ${e.r.quien === 'h' ? '' : 'embarazo, lactancia o '}tratamiento médico. ¿Qué me recomienda la doctora antes de elegir?`)}`;
   const todo = hay.length > 0 && hay.every(p => e.canasta.get(p.id) === G.n);
@@ -127,7 +129,11 @@ function pintaRut() {
   $('gtxt').textContent = igual < 0 ? `${G.t} Marcas: ${new Intl.ListFormat('es').format(new Set(hay.map(p => p.marca)))}.` : `Con tus alergias queda igual que la Rutina ${GAMAS[igual].n}.`;
   $('lista').innerHTML = R.map((r, i) => r.p ? `<li class="${e.modo === 'capas' && e.capa === i ? 'act' : ''}"><button type="button" class="ver" data-i="${i}" aria-label="Ver ${r.p.nombre} sobre la piel">${imagen(r.p)}<span><small>${PASOS[r.paso]}</small><strong>${r.p.nombre}</strong><small>${ficha(r.p)}</small>${motivo(r)}</span></button><b>${precio(r.p)}</b></li>`
     : `<li class="sin"><span><small>${PASOS[r.paso]}</small><strong>Lo elige la doctora contigo</strong><small>No tenemos un producto con ingredientes confirmados que evite todas tus alergias.</small></span></li>`).join('');
-  $('tot').innerHTML = `<span>Rutina ${G.n}<u>, ${cuantos(hay.length)}</u></span><b>${total(hay)}</b>`;
+  $('tot').innerHTML = `<span>Rutina ${G.n}<u>, ${cuantos(hay.length)}</u></span><b>${aprox(hay)}${total(hay)}</b>`;
+  $('ret').hidden = alto || !e.r.sinRetinol && !hay.some(p => CON_RETINOL.includes(p.id)); $('ret').textContent = e.r.sinRetinol ? 'Volver a incluir retinol' : 'Prefiero una rutina sin retinol';
+  $('pest').hidden = alto || !estimado(hay);
+  const op = opcionales(datos(), hay.map(p => p.id)); $('extra').hidden = alto || !op.length;
+  $('ops').innerHTML = op.map(({ p, por }) => { const si = e.canasta.has(p.id); return `<li>${imagen(p)}<span><strong>${p.nombre}</strong><small>${ficha(p)}</small><em>${por}</em></span><b>${precio(p)}</b><button type="button" class="mas" data-o="${p.id}" aria-pressed="${si}" aria-label="${si ? 'Quitar' : 'Agregar'} ${p.nombre}">${si ? 'Quitar' : 'Agregar'}</button></li>`; }).join('');
   $('todo').textContent = todo ? 'VER MI CANASTITA' : [...e.canasta.values()].some(Boolean) ? 'CAMBIAR MI RUTINA' : 'AGREGAR A MI CANASTITA'; $('todo').disabled = !hay.length;
   $('wr').href = wa(hay, `mi Rutina ${G.n}`, falta);
 }
@@ -143,6 +149,9 @@ const gama = i => { e.gama = i; e.capa = -1; guarda(); pintaRut(); document.quer
 $('gamas').onclick = v => { const b = v.target.closest('button'); b && gama(+b.dataset.g); };
 $('gamas').onkeydown = v => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[v.key]; if (d) { v.preventDefault(); gama((e.gama + d + 4) % 4); } };
 $('lista').onclick = v => { const b = v.target.closest('.ver'); if (b) { if (e.modo !== 'capas') modo('capas'); aplica(+b.dataset.i); document.querySelector(`.ver[data-i="${b.dataset.i}"]`)?.focus({ preventScroll: true }); if (movil.matches) scrollTo({ top: 0, behavior: 'smooth' }); } };
+$('ret').onclick = () => { e.r.sinRetinol = !e.r.sinRetinol; e.capa = -1; cara?.capa(null); guarda(); pintaRut(); };
+const agrega = (id, img) => { if (e.canasta.has(id)) e.canasta.delete(id); else { e.canasta.set(id, ''); vuela(PROD[id], img); } cambia(); };
+$('ops').onclick = v => { const b = v.target.closest('[data-o]'); if (!b) return; agrega(b.dataset.o, b.closest('li').querySelector('img')); document.querySelector(`[data-o="${b.dataset.o}"]`)?.focus({ preventScroll: true }); };
 $('todo').onclick = () => {
   const G = GAMAS[e.gama], ps = rutina().filter(r => r.p).map(r => r.p);
   if (ps.every(p => e.canasta.get(p.id) === G.n)) return abre();
@@ -163,15 +172,14 @@ function pintaCat() {
   $('cn').textContent = cuantos(L.length);
   $('prods').innerHTML = L.map(p => {
     const si = e.canasta.has(p.id);
-    return `<li><div class="im">${foto(p)}</div><small>${p.marca}</small><strong>${p.nombre}</strong><small>${[p.tam, p.tipos.length === 4 ? 'Todo tipo de piel' : p.tipos.length ? `Piel ${p.tipos.join(', ').toLowerCase()}` : ''].filter(Boolean).join('. ')}</small>${p.nota ? `<small>${p.nota}</small>` : ''}${choca(p, al) ? `<em>${conAlergia(p)}</em>` : ''}<b>${p.precio === null ? '<i>Precio por WhatsApp</i>' : pesos(p.precio)}</b>${p.alto ? `<a class="mas" href="https://wa.me/${WA}?text=${encodeURIComponent(`Hola, ¿me dan información de ${p.nombre} (${ficha(p)})?`)}" target="_blank" rel="noopener">${p.alto}</a>` : `<button type="button" class="mas" data-a="${p.id}" aria-pressed="${si}" aria-label="${si ? 'Quitar' : 'Agregar'} ${p.nombre}">${si ? 'Quitar' : 'Agregar'}</button>`}</li>`;
+    return `<li><div class="im">${foto(p)}</div><small>${p.marca}</small><strong>${p.nombre}</strong><small>${[p.tam, p.tipos.length === 4 ? 'Todo tipo de piel' : p.tipos.length ? `Piel ${p.tipos.join(', ').toLowerCase()}` : ''].filter(Boolean).join('. ')}</small>${p.nota ? `<small>${p.nota}</small>` : ''}${choca(p, al) ? `<em>${conAlergia(p)}</em>` : ''}<b>${p.precio === null ? '<i>Precio por WhatsApp</i>' : pesos(p.precio) + (estimado([p]) ? ' <i>estimado</i>' : '')}</b>${p.alto ? `<a class="mas" href="https://wa.me/${WA}?text=${encodeURIComponent(`Hola, ¿me dan información de ${p.nombre} (${ficha(p)})?`)}" target="_blank" rel="noopener">${p.alto}</a>` : `<button type="button" class="mas" data-a="${p.id}" aria-pressed="${si}" aria-label="${si ? 'Quitar' : 'Agregar'} ${p.nombre}">${si ? 'Quitar' : 'Agregar'}</button>`}</li>`;
   }).join('') || '<li class="vac">No hay productos con esos filtros.</li>';
 }
 $('fm').onclick = v => { const b = v.target.closest('button'); if (b) { e.marca = b.dataset.m; pintaCat(); document.querySelector(`[data-m="${e.marca}"]`)?.focus({ preventScroll: true }); } };
 $('fp').onclick = v => { const b = v.target.closest('button'); if (b) { e.catPaso = b.dataset.s; pintaCat(); document.querySelector(`[data-s="${e.catPaso}"]`)?.focus({ preventScroll: true }); } };
 $('prods').onclick = v => {
   const b = v.target.closest('[data-a]'); if (!b) return; const id = b.dataset.a;
-  if (e.canasta.has(id)) e.canasta.delete(id); else { e.canasta.set(id, ''); vuela(PROD[id], b.closest('li').querySelector('img')); }
-  cambia(); document.querySelector(`[data-a="${id}"]`)?.focus({ preventScroll: true });
+  agrega(id, b.closest('li').querySelector('img')); document.querySelector(`[data-a="${id}"]`)?.focus({ preventScroll: true });
 };
 
 // ---------- canastita ----------
@@ -192,9 +200,9 @@ function pintaCan() {
   if (e.caja === 'fin') { D.innerHTML = `<h2 tabindex="-1">Compra simulada completa</h2><p>Así se vería la confirmación. En este prototipo no hay cobro ni pedido real.</p><button type="button" class="pri" data-c="guia">RECIBE TU GUÍA DE USO</button><button type="button" class="pri" data-c="cierra">SEGUIR VIENDO</button>`; return; }
   if (!ids.length) { e.caja = 'lista'; D.innerHTML = `<h2 tabindex="-1">Tu canastita está vacía</h2><div class="gr">${c}</div><p>Agrega tu rutina completa o elige productos del catálogo.</p><button type="button" class="pri" data-c="catalogo">VER EL CATÁLOGO</button>`; return; }
   const filas = ids.map(id => { const p = PROD[id]; return `<li>${imagen(p)}<span><strong>${p.nombre}</strong><small>${ficha(p)}</small><small>${e.canasta.get(id) ? `Rutina ${e.canasta.get(id)}` : 'Producto individual'}</small>${choca(p, alergias()) ? `<em>${conAlergia(p)}</em>` : ''}</span><b>${precio(p)}</b>${e.caja === 'lista' ? `<button type="button" class="x" data-x="${id}" aria-label="Quitar ${p.nombre}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg></button>` : ''}</li>`; }).join('');
-  const suma = `<p class="total" role="status"><span>Total</span><b>${t}</b></p>`;
+  const suma = `<p class="total" role="status"><span>Total</span><b>${aprox(ps)}${t}</b></p>`;
   D.innerHTML = e.caja === 'lista'
-    ? `<h2 tabindex="-1">Mi canastita</h2><div class="gr">${c}</div><ul class="can">${filas}</ul><div class="pie">${suma}${freno() ? '<p class="nota">Antes de comprar, confirma tu rutina con la doctora por WhatsApp.</p>' : ''}<a class="pri" href="${wa(ids.map(x => PROD[x]), 'estos productos')}" target="_blank" rel="noopener">APARTAR POR WHATSAPP</a><button type="button" class="lig" data-c="guia">Ver cómo se usan mis productos</button><p class="nota">Te confirmamos precio y disponibilidad por WhatsApp. Escríbenos antes de comprar si tienes alergias, estás en embarazo o lactancia, o llevas un tratamiento médico.</p></div>`
+    ? `<h2 tabindex="-1">Mi canastita</h2><div class="gr">${c}</div><ul class="can">${filas}</ul><div class="pie">${suma}${freno() ? '<p class="nota">Antes de comprar, confirma tu rutina con la doctora por WhatsApp.</p>' : ''}<a class="pri" href="${wa(ids.map(x => PROD[x]), 'estos productos')}" target="_blank" rel="noopener">APARTAR POR WHATSAPP</a><button type="button" class="lig" data-c="guia">Ver cómo se usan mis productos</button><p class="nota">Los precios son estimados. Te confirmamos precio y disponibilidad por WhatsApp. Escríbenos antes de comprar si tienes alergias, estás en embarazo o lactancia, o llevas un tratamiento médico.</p></div>`
     : `<h2 tabindex="-1">Confirma tu compra</h2><ul class="can corta">${filas}</ul><fieldset><legend>¿Cómo lo recibes?</legend><div class="op"><button type="button" data-e="clinica" aria-pressed="${e.entrega !== 'casa'}">Recojo en la clínica</button><button type="button" data-e="casa" aria-pressed="${e.entrega === 'casa'}">Envío a domicilio</button></div></fieldset><div class="acepto"><label><input type="checkbox" id="resp" ${e.acepta ? 'checked' : ''}><span>Entiendo que la rutina es una estimación, no una evaluación médica, y que la decisión de compra es mía.</span></label><p><button type="button" class="lig" data-l="resp">Leer antes de comprar</button></p></div><div class="pie">${suma}<button type="button" class="pri" data-c="paga" ${e.acepta ? '' : 'disabled'}>CONFIRMAR COMPRA SIMULADA</button><button type="button" class="lig" data-c="lista">Regresar a mi canastita</button><p class="nota">No pedimos datos de pago. Aquí iría el pago seguro en la versión real.</p></div>`;
 }
 function cambia() { guarda(); pintaCan(); if (e.listo) { pintaRut(); if (e.vista === 'catalogo') pintaCat(); } }
