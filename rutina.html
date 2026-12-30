@@ -136,6 +136,11 @@ header{position:sticky;top:0;z-index:8;height:60px;padding:0 16px;background:var
 #dentro{padding:24px 16px 0}.gr{padding:12px 0 10px}.gr svg{width:186px}#legal article{padding:0 16px 32px}
 }
 @media(max-width:899px) and (max-height:700px){.gr{padding:8px 0 6px}.gr svg{width:112px}.preg #escena{flex-basis:200px}.rut #escena{height:264px}.zonas.rut #escena,.lupa.rut #escena{height:330px}#rutina .pie{padding:8px 16px 10px;gap:6px}#rutina .pie .pri,#rutina .pie .sec{min-height:46px}#quiz{gap:12px;padding-top:16px}}
+/* catálogo en computadora: sin cara, a todo lo ancho; la bolsa flota en su propia franja para no tapar productos */
+@media(min-width:900px){.cat{--bolsa:150px;--lado:max(32px,calc((100vw - 1560px)/2));grid-template-columns:minmax(0,1fr)}.cat #escena{display:none}.cat #panel{padding:0 var(--lado)}.cat #vistas{margin:0 calc(var(--lado)*-1);padding:0 var(--lado)}
+.cat #catalogo{padding-right:calc(var(--bolsa) + 36px)}.cat .fil{flex-wrap:wrap;overflow:visible;margin:0;padding:0}.cat #prods{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:36px 22px}
+.cat #mini{position:fixed;z-index:4;right:var(--lado);bottom:24px;width:var(--bolsa)}}
+@media(min-width:900px) and (max-width:1199px){.cat{--bolsa:112px}.cat #catalogo{padding-right:calc(var(--bolsa) + 24px)}}
 #todo[hidden]+#wr{grid-column:1/-1}
 @media(max-width:480px){#puntos button:not([aria-pressed=true]) span{display:none}h1{font-size:28px}#gamas{grid-template-columns:repeat(4,auto);gap:6px}#gamas button{padding:0 3px;font-size:14px}.res{gap:8px}.res button{min-height:54px}}
 #puntos.sel button:not([aria-pressed=true]) span{display:none}

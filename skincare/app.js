@@ -335,11 +335,15 @@ function pinta() {
   $('quiz').hidden = e.listo; $('vistas').hidden = !e.listo; $('rutina').hidden = !e.listo || c; $('catalogo').hidden = !c;
   $$('#vistas button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === e.vista));
   if (!e.listo) pintaQuiz(); else if (c) pintaCat(); else pintaRut();
+  lugar();
 }
 
-// en celular la canasta vive en el encabezado, siempre a la vista
-const lugar = () => (movil.matches ? document.querySelector('header') : $('escena')).append($('mini'));
-movil.addEventListener('change', () => { lugar(); pinta(); }); lugar();
+// la canasta siempre a la vista: en celular va en el encabezado; en computadora, sobre la cara o flotando en el catálogo
+function lugar() {
+  const m = $('mini'), en = movil.matches ? document.querySelector('header') : document.body.classList.contains('cat') ? document.body : $('escena');
+  if (m.parentNode !== en) en === document.body ? $('panel').before(m) : en.append(m);
+}
+movil.addEventListener('change', pinta);
 const cv = $('cv'), pos = v => { const r = cv.getBoundingClientRect(); return [(v.clientX - r.left) / r.width, (v.clientY - r.top) / r.height]; };
 const mueve = v => { if (!cara) return; const [x, y] = pos(v), l = e.modo === 'lupa'; if (l) cara.lente(x, y); cara.mira(...(l ? [.5 + (x - .5) * .3, .5 + (y - .5) * .3] : [x, y])); };
 $('escena').addEventListener('pointermove', mueve); cv.addEventListener('pointerdown', mueve);
