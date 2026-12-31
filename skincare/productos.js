@@ -92,25 +92,27 @@ const PRODUCTOS = [
 }));
 const PROD = Object.fromEntries(PRODUCTOS.map(p => [p.id, p]));
 const GAMAS = [
+  { n: 'Bronce', t: 'Para empezar: limpiar y proteger, más lo que pide tu piel.' }, // falta que la doctora la valide
   { n: 'Plata', t: 'Lo esencial: limpiar, hidratar y proteger, más lo que pide tu piel.' },
   { n: 'Oro', t: 'Agrega un sérum para lo que más te preocupa.' },
   { n: 'Platino', t: 'Suma contorno de ojos y labial con FPS 50.' },
   { n: 'Diamante', t: 'La más completa: suma protector para el cuerpo y, cuando tu piel lo necesita, tratamiento de noche.' }
 ];
-const SUGERIDA = 1;
+const SUGERIDA = 2;
 
 const choca = (p, al) => al.length > 0 && (p.al === null || p.al.some(x => al.includes(x)));
 // ---------- reglas de la rutina ----------
 // Regla de Hexa (30 dic 2026): sin preocupaciones no hay paquete ($0) y cada una que se marca sube el total. Por eso cada preocupación agrega o mejora su propio paso:
 //   Brillo = limpiador y sérum. Resequedad = labios. Rojeces = calmante. Manchas = protector, vitamina C, crema o manos. Líneas = contorno, sérum y crema.
-// Al cambiar un producto o un precio, correr probar-rutinas.js: revisa que las 1,488 combinaciones sigan subiendo y sean distintas.
+// Al cambiar un producto o un precio, correr probar-rutinas.js: revisa que las 1,860 combinaciones sigan subiendo y que las 1,488 de Plata a Diamante sean distintas.
 // Límites que ganan siempre (fichas del 29 dic 2026, pendientes de validar con la doctora):
 //   retinol solo si marca Líneas y tiene 30 o más, nunca en piel sensible ni con Rojeces; ácidos fuertes (Glicolmix) y vitamina C tampoco ahí; nunca dos de FUERTES en la misma rutina.
 const CON_RETINOL = ['segle-pure-retinol', 'segle-clear-skin-r', 'anubismed-retinol-1'];
 // solo catálogo: no entran en ninguna rutina ni sugerencia
 const SOLO_CATALOGO = ['anubismed-retinol-1', 'hd-magic-color-day-oil-free', 'gencell-elixir-fresh', 'gencell-elixir-primer', 'panalab-removere-10'];
 const PARA = { b: 'Para el brillo', r: 'Para la resequedad', j: 'Para las rojeces', m: 'Para las manchas', l: 'Para las líneas', e: 'Por tu edad' };
-function pasosDe({ tipo, edad, pre }, g) {
+function pasosDe({ tipo, edad, pre }, gama) {
+  const g = gama - 1; // -1 Bronce, 0 Plata, 1 Oro, 2 Platino, 3 Diamante
   const G = tipo === 'Grasa', M = tipo === 'Mixta', S = tipo === 'Seca', N = tipo === 'Sensible', gm = G || M;
   const [b, r, j, m, l] = ['Brillo', 'Resequedad', 'Rojeces', 'Manchas', 'Líneas'].map(x => pre.has(x)), e30 = edad !== '20 a 29', e40 = edad === '40 o más';
   const L = [], pon = (paso, por, ...ids) => L.push({ paso, por, ids }), suave = N || j;
@@ -119,6 +121,15 @@ function pasosDe({ tipo, edad, pre }, g) {
 
   if (gm) b ? pon('limpia', 'b', 'svr-sebiaclear-gel', 'cantabria-biretix-cleanser') : pon('limpia', '', G ? 'cantabria-biretix-cleanser' : 'segle-espuma');
   else b ? pon('limpia', 'b', 'filorga-mousse', 'segle-espuma') : pon('limpia', '', 'svr-sensifine-balsamo');
+
+  // Bronce, la de entrada: limpiar y proteger, y un producto por cada preocupación. Con tan pocos productos la edad no la cambia
+  if (g < 0) {
+    if (l) pon('ojos', 'l', N ? 'segle-flash-serum' : 'apivita-bee-radiant-ojos');
+    if (r) pon('hidrata', 'r', G || N ? 'svr-sensifine-aqua-gel' : 'svr-hydraliane-legere');
+    if (j) pon('calma', 'j', 'svr-cicavit-sos');
+    pon('protege', m ? 'm' : '', m ? 'svr-clairial-cc-medium' : 'svr-sun-secure-aqua-fluide');
+    return L;
+  }
 
   // manchas de día: vitamina C en piel grasa o mixta sin rojeces
   if (gm && m && !j && (e30 || g > 0)) pon('dia', 'm', VC);
@@ -186,11 +197,14 @@ const OPCIONAL = [
   ['svr-spirial-roll-on', 'n', '', 2, '', 'Desodorante para piel sensible'], ['svr-spirial-spray', 'gms', '', 2, '', 'Antitranspirante para axilas, manos y pies'], ['svr-spirial-extreme', 'gm', '', 3, '', 'Antitranspirante intensivo'],
   ['tricovit-shampoo-anticaida', 'gm', '', 3, '', 'Regula la grasa del cabello y ayuda con la caída'], ['acm-novophane-energizante', 'gmsn', '', 3, '', 'Fortalece el cabello fino'], ['lazartigue-shampoo-solido', 'sn', '', 2, '', 'Limpia e hidrata el cabello']
 ];
-// tres sugerencias de categorías distintas, que cambian con las respuestas
+const FPS_LABIOS = ['segle-sun-lip-cookie-glaze', 'segle-sun-lip-berry-sorbet', 'colorescience-lip-shine'], FPS_CUERPO = ['cantabria-heliocare-body-glow', 'segle-sun-body', 'avene-spray-50', 'svr-sun-secure-lait-crepitant'];
+// hasta tres sugerencias de categorías distintas, que cambian con las respuestas
 function opcionales({ quien, tipo, edad, pre, al }, ids) {
   const e = +edad[0], t = tipo === 'Sensible' ? 'n' : tipo[0].toLowerCase(), q = Object.entries({ b: 'Brillo', r: 'Resequedad', j: 'Rojeces', m: 'Manchas', l: 'Líneas' }).filter(([, x]) => pre.has(x)).map(([k]) => k);
   const giro = [...'brjml'].reduce((s, k, i) => s + (q.includes(k) ? [3, 5, 7, 11, 13][i] : 0), e + (quien === 'h' ? 17 : 0));
-  const L = OPCIONAL.filter(([id, ts, ps, ed, qu]) => !ids.includes(id) && ts.includes(t) && (!ps || q.some(k => ps.includes(k))) && e >= ed && (!qu || qu === quien) && !choca(PROD[id], al));
+  // la rutina ya lleva protector de rostro: no se sugiere otro. Tampoco otro labial o corporal con FPS si ya trae uno
+  const lleva = l => l.some(x => ids.includes(x)), sobra = id => lleva(PRODUCTOS.filter(p => p.paso === 'protege').map(p => p.id)) && PROD[id].paso === 'protege' || [FPS_LABIOS, FPS_CUERPO].some(l => l.includes(id) && lleva(l));
+  const L = OPCIONAL.filter(([id, ts, ps, ed, qu]) => !ids.includes(id) && !sobra(id) && ts.includes(t) && (!ps || q.some(k => ps.includes(k))) && e >= ed && (!qu || qu === quien) && !choca(PROD[id], al));
   const grupos = new Map(); for (const x of [...L.filter(x => x[2]), ...L.filter(x => !x[2])]) { const c = PROD[x[0]].paso, v = grupos.get(c) || []; if (!v.length || !!v[0][2] === !!x[2]) v.push(x); grupos.set(c, v); }
   const G = [...grupos.values()], con = G.filter(v => v[0][2]), sin = G.filter(v => !v[0][2]), gira = l => l.map((_, i) => l[(i + giro) % l.length]);
   return [...gira(con), ...gira(sin)].slice(0, 3).map(v => v[giro % v.length]).map(([id, , , , , por]) => ({ p: PROD[id], por }));
