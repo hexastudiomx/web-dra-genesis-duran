@@ -272,7 +272,7 @@ function pintaCan() {
   if (e.caja === 'sinpago') { D.innerHTML = `<h2 tabindex="-1">${PRUEBA ? 'Hasta aquí llega la vista previa' : 'El pago en línea estará listo pronto'}</h2><p>${PRUEBA ? 'Al presionar pagar se abriría Mercado Pago. Todavía no está conectado: no se cobró nada, no se hizo ningún pedido y tus datos no se guardaron ni se enviaron. También puedes apartarlo por WhatsApp y recogerlo en la clínica.' : 'Por ahora puedes apartar tu pedido por WhatsApp y recogerlo en la clínica.'}</p><a class="pri" href="${wa(e.canasta, false)}" target="_blank" rel="noopener">APARTAR POR WHATSAPP</a><button type="button" class="lig" data-c="${PRUEBA ? 'compra' : 'lista'}">${PRUEBA ? 'Regresar a mis datos' : 'Regresar a mi canasta'}</button>${PRUEBA ? '<div class="gav"><p>Así se verían los tres finales después de Mercado Pago:</p><p><button type="button" class="lig" data-fin="aprobado">Pago aprobado</button> <button type="button" class="lig" data-fin="pendiente">Pago pendiente</button> <button type="button" class="lig" data-fin="rechazado">Pago rechazado</button></p></div>' : ''}`; return; }
   // no se cobra en línea si falta un precio, si hay que ver antes a la doctora o, ya con cobro real, si el precio es estimado
   const sin = !EN_LINEA || freno() || faltan(ps) > 0 || (!!PAGO && estimado(ps)), pie = `<p class="total" role="status"><span>Total</span><b>${aprox(ps)}${total(ps)}</b></p>`;
-  D.innerHTML = `<div class="enc"><h2 tabindex="-1">Mi canasta</h2><button type="button" class="lig" data-c="vacia">Vaciar canasta</button></div><div class="gr">${c}</div><ul class="can">${e.canasta.map(renglon).join('')}</ul><button type="button" class="lig" data-c="guia">Ver cómo se usan mis productos</button><p class="nota">Los precios son estimados. Te confirmamos precio y disponibilidad.</p><div class="pie"><p class="nota">Escríbenos antes de comprar si tienes alergias, estás en embarazo o lactancia, o llevas un tratamiento médico.</p>${pie}<div class="dosb">${sin ? '' : '<button type="button" class="pri" data-c="compra"><span>COMPRAR EN LÍNEA</span><small>Envío a domicilio</small></button>'}<a class="${sin ? 'pri' : 'sec'}" href="${wa(e.canasta, false)}" target="_blank" rel="noopener"><span>APARTAR POR WHATSAPP</span><small>${EN_LINEA ? 'Recoges en la clínica' : 'Con envío o para recoger en la clínica'}</small></a></div>${faltan(ps) && !freno() ? '<p class="nota">Llevas un producto sin precio publicado. Te lo confirmamos por WhatsApp.</p>' : ''}</div>`;
+  D.innerHTML = `<div class="enc"><h2 tabindex="-1">Mi canasta</h2><button type="button" class="lig" data-c="vacia">Vaciar canasta</button></div><div class="gr">${c}</div><ul class="can">${e.canasta.map(renglon).join('')}</ul><button type="button" class="lig" data-c="guia">${abierta || !conCorreo() ? 'Ver cómo se usan mis productos' : 'Recibir cómo se usan mis productos'}</button><p class="nota">Los precios son estimados. Te confirmamos precio y disponibilidad.</p><div class="pie"><p class="nota">Escríbenos antes de comprar si tienes alergias, estás en embarazo o lactancia, o llevas un tratamiento médico.</p>${pie}<div class="dosb">${sin ? '' : '<button type="button" class="pri" data-c="compra"><span>COMPRAR EN LÍNEA</span><small>Envío a domicilio</small></button>'}<a class="${sin ? 'pri' : 'sec'}" href="${wa(e.canasta, false)}" target="_blank" rel="noopener"><span>APARTAR POR WHATSAPP</span><small>${EN_LINEA ? 'Recoges en la clínica' : 'Con envío o para recoger en la clínica'}</small></a></div>${faltan(ps) && !freno() ? '<p class="nota">Llevas un producto sin precio publicado. Te lo confirmamos por WhatsApp.</p>' : ''}</div>`;
 }
 
 // ---------- compra en línea ----------
@@ -361,6 +361,7 @@ $('dentro').onclick = v => {
   if (v.target.closest('.pie a[href*="wa.me/5"]') && e.caja === 'lista') { const l = unicos(); setTimeout(() => abreGuia(l, 'aparta'), 300); return; }
   if (clicGuia(v)) return;
   if (!c) return;
+  if (c === 'cierra') { $('caja').close(); return; }
   if (c === 'guia') { abreGuia(unicos()); return; }
   if (c === 'guia2') { abreGuia(e.guia, 'compra'); return; }
   // vaciar se puede deshacer mientras no agregue otra cosa
@@ -377,16 +378,26 @@ $('dentro').addEventListener('input', v => { if (!v.target.id.startsWith('c-')) 
 $('dentro').addEventListener('focusout', v => { const k = v.target.id?.slice(2); if (v.target.id?.startsWith('c-') && (DATOS[k] || DOMI[k]) && e.compra[k]) revisa(k); });
 $('dentro').addEventListener('submit', v => { if (v.target.id === 'fcom') { v.preventDefault(); paga(); } });
 // ---------- guía de uso ----------
+// El modo de uso se entrega a cambio del correo. Lo de seguridad queda siempre a la vista, y el pedido nunca espera al correo.
+// Se abre si ya lo dejó en este navegador (solo se guarda que sí, no el correo), si llegó con el enlace de su guía, o si el envío falló.
+let abierta = false; try { abierta = localStorage.getItem('guia1') === '1'; } catch {}
+const verGuia = () => abierta || !conCorreo() || e.de === 'liga' || e.de === 'compra';
 const conCorreo = () => !!ENVIO || PRUEBA, ligaGuia = l => `${LIGA}#guia=${l.join(',')}`;
 function abreGuia(l, de = '') { e.guia = l; e.de = de; e.envio = ''; e.caja = 'guia'; pintaCan(); $('caja').open || $('caja').showModal(); $('caja').scrollTop = 0; document.querySelector('#dentro h2').focus({ preventScroll: true }); }
+const seguridad = g => { const c = g.ps.filter(x => x.cuida); return `<section class="gp seg"><h3>Antes de usarlos</h3>${g.avisos.length ? `<div class="gav">${g.avisos.map(x => `<p>${x}</p>`).join('')}</div>` : ''}<ul class="gc">${c.map(x => `<li><strong>${x.p.nombre}.</strong> ${x.cuida}</li>`).join('')}${CUIDADOS.map(x => `<li>${x}</li>`).join('')}</ul></section><p class="nota">${NOTA_GUIA}</p>`; };
 const htmlGuia = g => (g.avisos.length ? `<div class="gav">${g.avisos.map(x => `<p>${x}</p>`).join('')}</div>` : '') + g.partes.map(([n, xs, pasos]) => `<section class="gp"><h3>${n}</h3><${pasos ? 'ol' : 'ul'}>${xs.map((x, i) => `<li>${imagen(x.p).replace(' loading="lazy"', '')}<span><small>${pasos ? `Paso ${i + 1}. ` : ''}${x.p.marca}</small><strong>${x.p.nombre}</strong>${x.frec ? `<em>${x.frec}</em>` : ''}${x.uso ? `<span>${x.uso}</span>` : ''}${x.cuida ? `<small>${x.cuida}</small>` : ''}</span></li>`).join('')}</${pasos ? 'ol' : 'ul'}></section>`).join('')
   + `<section class="gp"><h3>Antes de empezar</h3><ul class="gc">${CUIDADOS.map(x => `<li>${x}</li>`).join('')}</ul></section><p class="nota">${NOTA_GUIA}</p>`;
 function pintaGuia(D) {
   const g = armaGuia(e.guia), sin = e.guia.length - g.ps.length, hay = e.canasta.length;
   const abre = { aparta: 'Tu pedido se abrió en WhatsApp: envía ese mensaje para apartarlo. Mientras te confirmamos, aquí está cómo se usan tus productos.', compra: 'Así se usan los productos que elegiste, en el orden en que van.', liga: 'Así se usan tus productos, en el orden en que van.' }[e.de] || 'Así se usan los productos de tu canasta, en el orden en que van.';
   if (!g.ps.length) { D.innerHTML = `<h2 tabindex="-1">Tu guía</h2><p>No encontramos esos productos. Escríbenos y te ayudamos.</p><a class="pri" href="https://wa.me/${WA}" target="_blank" rel="noopener">ESCRIBIR POR WHATSAPP</a>`; return; }
+  const doctora = freno() && e.de !== 'liga' ? '<div class="gav"><p><strong>Confirma primero con la doctora.</strong> Nos dijiste que estás en embarazo, lactancia o tratamiento médico.</p></div>' : '';
+  if (!verGuia()) {
+    D.innerHTML = `<h2 tabindex="-1">Cómo usar tus productos</h2><p>${e.de === 'aparta' ? 'Tu pedido se abrió en WhatsApp: envía ese mensaje para apartarlo. ' : ''}Déjanos tu correo y te mandamos tu guía: el orden, qué va de mañana y de noche, y cada cuánto usar cada producto.</p>${doctora}
+      <form id="fcor" class="fcor" novalidate>${formCorreo()}</form>${seguridad(g)}<button type="button" class="lig" data-c="${hay ? 'lista' : 'cierra'}">${hay ? 'Ahora no, regresar a mi canasta' : 'Ahora no'}</button>`; return;
+  }
   D.innerHTML = `<h2 tabindex="-1">Tu guía de uso</h2><p>${abre}</p>
-    ${freno() && e.de !== 'liga' ? '<div class="gav"><p><strong>Confirma primero con la doctora.</strong> Nos dijiste que estás en embarazo, lactancia o tratamiento médico.</p></div>' : ''}
+    ${doctora}
     ${conCorreo() ? `<form id="fcor" class="fcor" novalidate>${formCorreo()}</form>` : ''}
     <div id="hoja">${htmlGuia(g)}${sin ? '<p class="nota">Falta un producto que la doctora te explica en persona.</p>' : ''}</div>
     <div class="pie"><a class="sec" id="gwa" href="https://wa.me/?text=${encodeURIComponent(textoGuia(e.guia, PRUEBA ? '' : ligaGuia(e.guia)))}" target="_blank" rel="noopener">COMPARTIR ESTA GUÍA</a><div class="gb"><button type="button" class="lig" data-g="pdf">Guardar en PDF</button><button type="button" class="lig" data-g="copia">Copiar enlace</button>${hay && e.de !== 'liga' ? '<button type="button" class="lig" data-c="lista">Regresar</button>' : ''}</div><p class="nota" id="gst" role="status"></p></div>`;
@@ -394,6 +405,7 @@ function pintaGuia(D) {
 function formCorreo() {
   if (e.envio === 'ok') return '<h3 tabindex="-1" id="fok">Tu guía va en camino</h3><p>Si no la ves en unos minutos, revisa tu carpeta de correo no deseado.</p>';
   if (e.envio === 'prueba') return '<h3 tabindex="-1" id="fok">Vista previa: no se envió nada</h3><p>Falta conectar el servicio de envío. Así llegaría el correo:</p><div id="fver" tabindex="0" role="region" aria-label="Vista previa del correo"></div><button type="button" class="lig" data-g="otro">Regresar al formulario</button>';
+  if (e.envio === 'falla') return '<h3 tabindex="-1" id="fok">No pudimos enviarla a tu correo</h3><p>Aquí la tienes completa. Guárdala en PDF o copia el enlace para volver a verla.</p><button type="button" class="lig" data-g="otro">Intentar de nuevo</button>';
   return `<h3>Recíbela en tu correo</h3><label for="cor">Tu correo</label><input id="cor" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" required aria-describedby="fer fpr"><p id="fer" class="fer" role="alert"></p>
     <label class="fch"><input type="checkbox" id="leido" required><span>Ya leí el <button type="button" class="lig" data-l="priv">aviso de privacidad</button></span></label>
     <label class="fch"><input type="checkbox" id="prom"><span>También quiero recibir novedades y promociones (opcional)</span></label><input class="tr" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -407,15 +419,13 @@ $('dentro').addEventListener('submit', async v => {
   if (!/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/.test(correo)) { c.setAttribute('aria-invalid', 'true'); mal('Revisa tu correo. Debe verse como nombre@correo.com.'); c.focus(); return; }
   c.removeAttribute('aria-invalid'); mal('');
   if (!$('leido').checked) { mal('Marca que ya leíste el aviso de privacidad.'); $('leido').focus(); return; }
-  const cambiaA = s => { e.envio = s; $('fcor').innerHTML = formCorreo(); $('fok').focus({ preventScroll: true }); };
+  const cambiaA = s => { e.envio = s; abierta = true; if (s === 'ok') try { localStorage.setItem('guia1', '1'); } catch {} pintaCan(); $('caja').scrollTop = 0; $('fok').focus({ preventScroll: true }); };
   if (!ENVIO) { if (!PRUEBA) return; cambiaA('prueba'); const b = new URL('skincare/img/f/', location.href).href; const h = new DOMParser().parseFromString(correoGuia(e.guia, b), 'text/html').body; h.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; }); $('fver').attachShadow({ mode: 'open' }).append(...h.childNodes); return; }
   const b = $('fen'), l = e.guia; b.disabled = true; b.textContent = 'ENVIANDO';
   try {
     const r = await fetch(ENVIO, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ correo, ids: l, promos: $('prom').checked, web: v.target.elements.web.value }), signal: AbortSignal.timeout(20000) });
-    if (!r.ok) throw r.status; if (e.guia === l && $('fcor')) cambiaA('ok');
-  } catch (x) {
-    if (!$('fen')) return; b.disabled = false; b.textContent = 'ENVIAR MI GUÍA';
-    mal(x === 429 ? 'Ya se pidieron demasiadas guías. Mándala por WhatsApp o guárdala en PDF.' : 'No pudimos enviarla. Intenta de nuevo, mándala por WhatsApp o guárdala en PDF.');
+    if (!r.ok) throw r.status; if (e.guia === l && $('fcor')) cambiaA('ok'); else { abierta = true; try { localStorage.setItem('guia1', '1'); } catch {} }
+  } catch { if (e.guia === l && $('fen')) cambiaA('falla'); // ya dejó su correo: la ve en pantalla aunque el envío falle o se llene el día
   }
 });
 function clicGuia(v) {
@@ -434,7 +444,7 @@ $('verla').onclick = () => { e.verla = true; pintaRut(); };
 document.addEventListener('click', v => { const b = v.target.closest('[data-l]'); if (!b) return; for (const [i, k] of [['priv', 'priv'], ['respo', 'resp'], ['term', 'term']]) if ($(i)) $(i).hidden = b.dataset.l !== k; $('legal').showModal(); $('legal').scrollTop = 0; });
 $('cl').onclick = () => $('legal').close();
 $('legal').onclick = v => { if (v.target === $('legal')) $('legal').close(); };
-$('borra').onclick = () => { try { localStorage.removeItem('rutina2'); localStorage.removeItem('rutina1'); } catch {} location.reload(); };
+$('borra').onclick = () => { try { localStorage.removeItem('rutina2'); localStorage.removeItem('rutina1'); localStorage.removeItem('guia1'); } catch {} location.reload(); };
 function vuela(p, de) {
   if (!de || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const a = de.getBoundingClientRect(), b = $('mini').getBoundingClientRect(); if (!a.width || !b.width) return;

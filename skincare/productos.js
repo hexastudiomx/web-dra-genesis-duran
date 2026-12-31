@@ -6,7 +6,7 @@ const ALERGIAS = {
   F: 'Fragancias', S: 'Aspirina o salicilatos', C: 'Conservadores', U: 'Filtros solares', N: 'Almendra, argán o karité',
   B: 'Cera de abeja o propóleo', K: 'Betaína de coco', J: 'Soya', V: 'Niacinamida'
 };
-const PASOS = { limpia: 'Limpia', trata: 'Trata', dia: 'Trata de día', noche: 'Trata de noche', zona: 'Solo en la zona', ojos: 'Cuida la mirada', hidrata: 'Hidrata', calma: 'Calma', labios: 'Cuida tus labios', protege: 'Protege', labial: 'Protege tus labios', manos: 'Cuida tus manos', cuerpo: 'Protege tu cuerpo' };
+const PASOS = { limpia: 'Limpia', trata: 'Trata', dia: 'Trata', noche: 'Trata', zona: 'Trata la zona', ojos: 'Cuida la mirada', hidrata: 'Hidrata', calma: 'Calma', labios: 'Cuida tus labios', protege: 'Protege', labial: 'Protege tus labios', manos: 'Cuida tus manos', cuerpo: 'Protege tu cuerpo' };
 const T = { g: 'Grasa', m: 'Mixta', s: 'Seca', n: 'Sensible' }, P = { b: 'Brillo', r: 'Resequedad', j: 'Rojeces', m: 'Manchas', l: 'Líneas' };
 // id, marca, nombre, tamaño, paso o categoría, tipos de piel, preocupaciones, alergenos, nota,
 // alto (si tiene texto, no se puede agregar ni recomendar).
@@ -38,7 +38,7 @@ const PRODUCTOS = [
   ["filorga-ncef-ritual", "Filorga", "Ritual multicorrector supremo NCEF (NCEF-Shot, NCEF-Reverse y mini vela)", "Set 15 ml + 15 ml", "trata", "gmsn", "l", null, null, null],
   ["filorga-time-flash", "Filorga", "Time-Flash Base alisadora express", "30 ml", "maquillaje", "", "", null, null, null],
   ["filorga-mousse", "Filorga", "Mousse desmaquillante", "150 ml", "limpia", "gmsn", "", "FCK", null, null],
-  ["martiderm-acniover-nocturno", "MartiDerm", "Acniover Renovador nocturno", "40 ml", "trata", "gm", "m", "SCVN", "Úsalo de noche.", null],
+  ["martiderm-acniover-nocturno", "MartiDerm", "Acniover Renovador nocturno", "40 ml", "trata", "gm", "m", "SCVN", "", null],
   ["martiderm-acniover-serum", "MartiDerm", "Acniover Serum", "30 ml", "trata", "gm", "b", "FCV", null, null],
   ["martiderm-eye-correct", "MartiDerm", "Platinum Eye Correct día y noche", "2 x 10 ml", "ojos", "gmsn", "l", null, null, null],
   ["martiderm-lip-supreme", "MartiDerm", "Platinum Lip Supreme Balm", "4.5 ml", "labios", "", "", null, null, null],
@@ -51,9 +51,9 @@ const PRODUCTOS = [
   ["segle-sun-body", "Segle", "Sun Body Cream Gel SPF 50+", "200 ml", "cuerpo", "", "", null, null, null],
   ["segle-vitamin-d-urban", "Segle", "Vitamin D Urban SPF 30 Sérum", "30 ml", "protege", "gmsn", "", "FSCU", "Sérum con FPS 30.", null],
   ["segle-glicolmix", "Segle", "Glicolmix Exfoliante Sérum", "30 ml", "trata", "gms", "m", "F", "Solo 1 o 2 noches por semana. No usar en piel sensible o irritada.", null],
-  ["segle-clear-skin-r", "Segle", "Clear Skin R Cream Gel", "30 ml", "trata", "gms", "m", "FCV", "Con retinol, de noche. No usar en embarazo o lactancia.", null],
+  ["segle-clear-skin-r", "Segle", "Clear Skin R Cream Gel", "30 ml", "trata", "gms", "m", "FCV", "Con retinol. No usar en embarazo o lactancia.", null],
   ["segle-flash-serum", "Segle", "Flash Serum Contorno de ojos y labios", "15 ml", "ojos", "gmsn", "l", "FCN", null, null],
-  ["segle-pure-retinol", "Segle", "Pure Retinol Sérum", "30 ml", "trata", "gms", "l", "FCV", "Con retinol, de noche. No usar en embarazo o lactancia.", null],
+  ["segle-pure-retinol", "Segle", "Pure Retinol Sérum", "30 ml", "trata", "gms", "l", "FCV", "Con retinol. No usar en embarazo o lactancia.", null],
   ["segle-collagen-nad-serum", "Segle", "Collagen NAD+ Sérum", "30 ml", "trata", "gmsn", "rl", "FCV", null, null],
   ["segle-collagen-nad-crema", "Segle", "Collagen NAD+ Crema", "50 ml", "hidrata", "gmsn", "l", "FCNV", null, null],
   ["segle-repair-toffee-kiss", "Segle", "Repair Lip Balm Toffee Kiss", "10 ml", "labios", "", "", null, null, null],
